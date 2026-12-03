@@ -1806,19 +1806,26 @@ function dayBlock(slot) {
   return el;
 }
 /* ---------------- did something else / pack ladder banners ---------------- */
-const SUB_TYPES = ["Run", "Walk / hike", "Pack march", "Swim", "Gym", "Bike", "Sport", "Other"];
+const SUB_TYPES = ["Run", "Walk / hike", "Pack march", "Swim", "Gym", "Bike", "Sport", "Other", "Rest / recovery"], SUB_REST = "Rest / recovery";
 function subCard(slot, db_) {
   const doc = LOGS[slot.key], cur = Object.assign({ what: "", type: "", mins: "", km: "", kg: "", notes: "", counts: false }, (doc && doc.sub) || {});
   const save = () => setVal(slot, "$sub", Object.assign({}, cur));
   const box = h("div", { class: "card stack sub", id: "subCard" }, h("h2", { text: "What you did instead" }));
   const inp1 = (k, lab, im, ph) => { const x = h("input", { class: "in", value: cur[k] || "", inputmode: im || "text", placeholder: ph || "", autocomplete: "off" }); x.addEventListener("input", () => { cur[k] = x.value; save(); }); return h("label", { class: "f" }, lab, x); };
   const chips = h("div", { class: "chips" }, SUB_TYPES.map(t => h("button", { type: "button", class: "tog", "aria-pressed": String(cur.type === t), style: "padding:0 12px", onclick: ev => {
-    cur.type = cur.type === t ? "" : t; $$("button", ev.currentTarget.parentNode).forEach(b => b.setAttribute("aria-pressed", String(b.textContent === cur.type))); save(); } }, t)));
-  const nt = h("textarea", { class: "in", rows: "2", placeholder: "Where, how it felt, anything else" }); nt.value = cur.notes || ""; nt.addEventListener("input", () => { cur.notes = nt.value; save(); });
+    const was = cur.type === SUB_REST; cur.type = cur.type === t ? "" : t;
+    $$("button", ev.currentTarget.parentNode).forEach(b => b.setAttribute("aria-pressed", String(b.textContent === cur.type)));
+    const rest = cur.type === SUB_REST;
+    if (rest && cur.counts) { cur.counts = false; setVal(slot, "$done", false); } // a rest day doesn't stand in for the session
+    save(); if (rest !== was) { ui.subOpen = slot.key; render(); setTimeout(() => { const n = $("#subNotes"); if (n && rest) n.focus(); }, 30); } } }, t)));
+  const isRest = cur.type === SUB_REST;
+  const nt = h("textarea", { class: "in", id: "subNotes", rows: isRest ? "4" : "2", placeholder: isRest ? "Why: recalled to work, sick, sore, travel, sleep after nights, what recovery you did" : "Where, how it felt, anything else" }); nt.value = cur.notes || ""; nt.addEventListener("input", () => { cur.notes = nt.value; save(); });
   const done = !!(doc && doc.done);
   const ct = h("button", { type: "button", class: "done", "aria-pressed": String(done) }, done ? "✓ Counts as the planned session" : "Count it as the planned session");
   ct.addEventListener("click", () => { const on = ct.getAttribute("aria-pressed") !== "true"; ct.setAttribute("aria-pressed", String(on)); ct.textContent = on ? "✓ Counts as the planned session" : "Count it as the planned session"; cur.counts = on; save(); setVal(slot, "$done", on); if (on) $$("[data-carry]", ct.closest("section") || document).forEach(x => x._commit && x._commit()); if (slot.pack) render(); });
-  box.append(inp1("what", "What you did", "text", "e.g. 12km coastal hike, 15kg pack"), chips,
+  if (isRest) box.append(chips, h("label", { class: "f" }, "Notes: why you rested and any recovery", nt),
+    h("p", { class: "small", text: "Rest or recovery in place of the session. The planned session stays missed" + (slot.s.kind === "elc" ? ", so the pack march ladder holds at its current step" : "") + "." }));
+  else box.append(inp1("what", "What you did", "text", "e.g. 12km coastal hike, 15kg pack"), chips,
     h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric"), inp1("km", "Distance (km)", "decimal"), inp1("kg", "Pack / load (kg)", "decimal")),
     h("label", { class: "f" }, "Notes", nt), ct,
     h("p", { class: "small", text: "Counting it marks the planned session done" + (slot.s.kind === "elc" ? " and moves you up the pack march ladder" : "") + ". Leave it off when it doesn't cover the planned work." }));
@@ -2043,7 +2050,7 @@ function viewCycle(v) {
   for (let d = 0; d < 10; d++) {
     const sl = resolve(inst, d), s = sl.s, rest = s.kind === "rest", done = slotDone(sl), f = famOf(s);
     const sd = LOGS[sl.key] && LOGS[sl.key].sub, aw = awayOf(sl.date);
-    const mv = (aw ? "<b>Away" + (aw.label ? " (" + esc(aw.label) + ")" : "") + ".</b> " : "") + (sd ? "<b>Did instead: " + esc(sd.what || sd.type || "other") + ".</b> " : "") + (sl.adj ? "<b>Adjusted to step " + (sl.pack.lvl + 1) + ".</b> " : "") + (sl.moved && sl.ov == null ? "<b>Moved from D" + (sl.t + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
+    const mv = (aw ? "<b>Away" + (aw.label ? " (" + esc(aw.label) + ")" : "") + ".</b> " : "") + (sd ? "<b>" + (sd.type === "Rest / recovery" ? "Rested" + (sd.notes ? ": " + esc(sd.notes.length > 40 ? sd.notes.slice(0, 40) + "…" : sd.notes) : "") : "Did instead: " + esc(sd.what || sd.type || "other")) + ".</b> " : "") + (sl.adj ? "<b>Adjusted to step " + (sl.pack.lvl + 1) + ".</b> " : "") + (sl.moved && sl.ov == null ? "<b>Moved from D" + (sl.t + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
     list.append(h("button", { type: "button", class: "drow" + (rest ? " rest" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, onclick: () => { ui.tab = "today"; ui.fromCycle = inst.iid; ui.sel = sl.date && isISO(S.a1Start) ? { date: sl.date } : { iid: inst.iid, d }; render(); window.scrollTo(0, 0); } },
       h("div", { class: "dn" }, "D" + (d + 1), h("small", { text: sl.date ? fmt(sl.date, { weekday: undefined }) : SHIFTS[d] })),
       h("div", null, h("div", { class: "tt", html: rest ? "Rest" : s.title }), h("div", { class: "pl", html: mv + (rest ? (s.src || "") : (sl.ov != null ? "Test week overlay" : renamePlan(s.plan) + (s.fin ? " · <b>+ " + esc(s.fin.title) + "</b>" : ""))) })),
@@ -2246,10 +2253,10 @@ function viewProgress(v) {
     h("div", { class: "tw" }, h("table", { class: "bm" }, h("tr", null, ["March", "Load", "Dist", "Time", "First 5km", "Pace"].map(t => h("th", { text: t }))), pk.map(r => h("tr", null, r.map(c => h("td", { text: c })))))))
     : emptyChart("Pack marches", "Logged marches list here with load, distance, time and pace."));
   // what you did instead
-  const subs = logsSorted().filter(x => x.sub && (x.sub.what || x.sub.type || x.sub.mins || x.sub.km));
+  const subs = logsSorted().filter(x => x.sub && (x.sub.what || x.sub.type || x.sub.mins || x.sub.km || x.sub.notes));
   if (subs.length) box.append(h("div", { class: "card stack" }, h("h2", { text: "What you did instead" }), h("div", { class: "small", text: "Days you logged something in place of the program. Counted = marked as the planned session." }),
     h("div", { class: "tw" }, h("table", { class: "bm" }, h("tr", null, ["Day", "What", "Min", "km", "kg", "Counted"].map(t => h("th", { text: t }))),
-      subs.slice(-20).reverse().map(x => h("tr", null, [fmt(x.date, { weekday: undefined }) + " · " + (x.iid || ""), (x.sub.what || "") + (x.sub.type ? " (" + x.sub.type + ")" : ""), x.sub.mins || "·", x.sub.km || "·", x.sub.kg || "·", x.done ? "Yes" : "No"].map(c => h("td", { text: String(c) }))))))));
+      subs.slice(-20).reverse().map(x => h("tr", null, [fmt(x.date, { weekday: undefined }) + " · " + (x.iid || ""), (x.sub.type === "Rest / recovery" ? "Rest / recovery" + (x.sub.notes ? ": " + x.sub.notes : "") : (x.sub.what || "") + (x.sub.type ? " (" + x.sub.type + ")" : "")), x.sub.mins || "·", x.sub.km || "·", x.sub.kg || "·", x.done ? "Yes" : "No"].map(c => h("td", { text: String(c) }))))))));
   // benchmarks
   const testKey = Object.keys(LOGS).find(k => /-ov$/.test(k) && LOGS[k].kind === "test") || "";
   const rows = [
