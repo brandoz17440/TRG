@@ -329,6 +329,19 @@ details.mv.on>summary{color:var(--ink)}
 .drow.xrow .dn{color:var(--olive);font-weight:700}
 .sc{position:relative}
 .sc.plus::after{content:"+";position:absolute;top:-6px;right:-5px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;line-height:1;color:var(--surface);background:var(--ink);z-index:1}
+/* away days, substitutes, pack ladder */
+.banner.away{background:var(--surface2);border:1px dashed var(--muted)}
+.banner.adj{background:var(--bluebg);border:1px solid var(--blue);gap:8px}
+.banner.adj .aswr summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.banner.adj .rxbody{margin-top:8px}
+.packline{color:var(--muted);margin:-2px 0 2px}
+.quick.two{grid-template-columns:1.4fr 1fr}
+.card.sub{border-color:var(--olive)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.flds.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+details.planned > summary{font-weight:600}
+.awrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sc.away{background:repeating-linear-gradient(135deg,var(--surface),var(--surface) 4px,var(--surface2) 4px,var(--surface2) 8px)}
 </style>
 </head>
 <body>
@@ -442,7 +455,7 @@ const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
 })();
 
 /* ---------------- state ---------------- */
-const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {} };
+const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {}, away: [] };
 const DEFKIT = Object.assign({ skip: "Rope", back: "", emc: "A" }, P.defaultKit || {});
 function normS(x) {
   x = x || {};
@@ -450,6 +463,7 @@ function normS(x) {
   o.oneRM = Object.assign({}, x.oneRM || {}); o.rename = Object.assign({}, x.rename || {});
   o.moves = Object.assign({}, x.moves || {}); o.kit = Object.assign({}, DEFKIT, x.kit || {}); o.oneRMsrc = Object.assign({}, x.oneRMsrc || {});
   o.look = Object.assign({}, x.look || {});
+  o.away = Array.isArray(x.away) ? x.away.filter(a => a && isISO(a.from) && isISO(a.to) && a.to >= a.from) : [];
   o.extra = {}; Object.keys(x.extra || {}).forEach(k => { if (Array.isArray(x.extra[k]) && x.extra[k].length) o.extra[k] = x.extra[k].filter(e => e && typeof e.at === "number" && (typeof e.t === "number" || e.id)); });
   return o;
 }
@@ -600,6 +614,44 @@ function extraSlots(slot) {
   return extrasOf(slot.inst).filter(e => e.at === slot.d).map(e => e.id
     ? withEdits({ inst: slot.inst, d: slot.d, t: null, date: slot.date, s: CUSTOM_SESSION, key: "X_" + e.id, ov: null, tpl: slot.tpl, phase: slot.phase, moved: false, extra: true, custom: true, xid: e.id })
     : mkSlot(slot.inst, slot.d, e.t, slot.date, true));
+}
+// away dates (user's call 3 Dec 2026): S.away = [{ from, to, label }]; the planned session stays, you log what you did instead
+const awayOf = date => isISO(date) ? (S.away || []).find(a => date >= a.from && date <= a.to) || null : null;
+// pack march ladder (user's call 3 Dec 2026): a missed march doesn't move you up; the next one runs at the step after your last completed one.
+// Steps are the program's own marches in schedule order (Holds included, test-week days left out). "Do it as written" ($asWritten) takes the planned step.
+function ovAt(inst, d) { const date = slotDate(inst, d); if (!date || !isISO(S.testDate) || d === 5 || d === 6) return false; const off = dnum(date) - dnum(S.testDate); return off >= -6 && off <= 1; }
+let PACK = { sig: "", list: [] };
+function packTrack() {
+  if (typeof SCHED === "undefined" || !SCHED) return [];
+  const sig = SCHED.seq.map(x => x.iid + (x.start || "")).join(",") + "|" + S.testDate + "|" + JSON.stringify(S.moves || {});
+  if (PACK.sig === sig) return PACK.list;
+  const list = [];
+  SCHED.seq.forEach(inst => CYC[inst.tpl].days.forEach((s, t) => {
+    if (s.kind !== "elc") return;
+    const p = posOf(inst, t); if (p < 0 || ovAt(inst, p)) return;
+    list.push({ inst, t, p, key: inst.iid + "_D" + (t + 1), title: s.title });
+  }));
+  PACK = { sig, list };
+  return list;
+}
+function packLevels() {
+  const out = {}; let last = -1, lastKey = "";
+  packTrack().forEach((e, j) => {
+    const doc = LOGS[e.key], asW = !!(doc && doc.asWritten), lvl = asW ? j : Math.min(j, last + 1);
+    out[e.key] = { j, lvl, last, lastKey, asW, n: PACK.list.length };
+    if (doc && doc.done) { last = Math.max(last, lvl); lastKey = e.key; }
+  });
+  return out;
+}
+function packAdjust(slot) {
+  if (!slot || !slot.s || slot.s.kind !== "elc" || slot.ov != null || slot.t == null || !slot.inst || !isISO(S.a1Start) || slot.gap) return slot;
+  const L = packLevels()[slot.key]; if (!L) return slot;
+  slot.pack = L;
+  if (L.asW || L.lvl >= L.j) return slot;
+  const e = PACK.list[L.lvl], tpl = CYC[e.inst.tpl];
+  const src = editsOnly({ inst: e.inst, d: e.p, t: e.t, date: slot.date, s: tpl.days[e.t], key: e.key, ov: null, tpl, phase: tpl.phase });
+  slot.planned = slot.s; slot.s = src.s; slot.adj = e;
+  return slot;
 }
 function setExtras(inst, list) { if (readOnly) return; S.extra = Object.assign({}, S.extra); if (list.length) S.extra[inst.iid] = list; else delete S.extra[inst.iid]; queueSettings(); }
 function resolve(inst, d) {
@@ -1242,7 +1294,8 @@ function compile(base, docs) {
   return s;
 }
 function tplDocId(slot) { return slot.ov == null && !slot.gap && slot.inst && CYC[slot.inst.tpl] && slot.t != null ? "t_" + slot.inst.tpl + "_D" + (slot.t + 1) : null; }
-function withEdits(slot) {
+function withEdits(slot) { return packAdjust(editsOnly(slot)); }
+function editsOnly(slot) {
   if (!slot || !slot.s || slot.s.kind === "rest") return slot;
   const tid = tplDocId(slot), docs = [tid ? ED(tid) : null, ED("d_" + slot.key)].filter(Boolean);
   const fk = slot.s.fin && slot.s.fin.key;
@@ -1675,6 +1728,8 @@ function dayBlock(slot) {
   if (slot.preview) el.append(h("div", { class: "banner info", text: "Preview of cycle A1, day 1." }));
   if (inst.iid && inst.iid.charAt(0) === "H") el.append(h("div", { class: "banner info", text: "Hold " + inst.iid + " repeats the " + inst.tpl + " sessions." }));
   if (ui.flash) { el.append(h("div", { class: "banner blue", text: ui.flash })); ui.flash = ""; }
+  const away = slot.gap ? null : awayOf(slot.date);
+  if (away) el.append(h("div", { class: "banner away" }, h("b", { text: "Away: " + (away.label || "away") }), " (" + fmt(away.from, { weekday: undefined }) + " to " + fmt(away.to, { weekday: undefined }) + "). " + (s.kind === "rest" ? "Rest day in the program." : "Log what you did instead below; the planned session is underneath.")));
   if (xs.length) el.append(h("div", { class: "banner info" }, (xs.length === 1 ? "Two sessions on this day. The second, " : (xs.length + 1) + " sessions on this day. The others, ") + xs.map(x => txt(h("i", { html: x.s.title }))).join(" and ") + ", " + (xs.length === 1 ? "is" : "are") + " further down."));
   if (slot.moved && slot.ov == null) el.append(h("div", { class: "banner info" }, "Moved here from D" + (slot.t + 1) + " (" + SHIFTS[slot.t] + "), the program's day for this session."));
   if (slot.ov != null) {
@@ -1688,16 +1743,20 @@ function dayBlock(slot) {
   const meta = [s.src ? "<b>" + s.src + "</b>" : "", s.venue, s.dress, s.inten && s.inten !== "-" ? s.inten : ""].filter(Boolean).join(" · ");
   el.append(h("div", { class: "meta", html: meta }));
   if (ui.edit && ui.edit.key === slot.key && !readOnly) { el.append(editorCard(slot)); return el; }
+  if (slot.pack) el.append(packBanner(slot));
   const eds = s.edits || [];
   if (eds.length || s.finEdited) el.append(h("div", { class: "banner ed" }, "Edited by you: " + [eds.indexOf("d") >= 0 ? "this day" : "", eds.indexOf("t") >= 0 ? "every time this session runs" : "", s.finEdited ? "finisher, everywhere it appears" : ""].filter(Boolean).join(" · ") + ". ",
     readOnly ? null : h("button", { type: "button", class: "lnk", onclick: () => openEditor(slot, eds.indexOf("d") < 0 && eds.indexOf("t") >= 0 ? "tpl" : "day") }, "Edit or reset")));
-  if (!readOnly) el.append(h("div", { class: "row edrow" }, h("button", { class: "btn ghost sm", type: "button", onclick: () => openEditor(slot, "day") }, "Edit session"),
+  if (!readOnly && !slot.adj) el.append(h("div", { class: "row edrow" }, h("button", { class: "btn ghost sm", type: "button", onclick: () => openEditor(slot, "day") }, "Edit session"),
     h("button", { class: "btn ghost sm", type: "button", onclick: () => openEditor(slot, "day", true) }, s.fin ? "Edit finisher" : "Add a finisher")));
   // quick row
   const done = !!(doc && doc.done);
   const db_ = h("button", { class: "done", type: "button", "aria-pressed": String(done) }, done ? "✓ Done" : "Mark done");
   db_.addEventListener("click", () => { const on = db_.getAttribute("aria-pressed") !== "true"; db_.setAttribute("aria-pressed", String(on)); db_.textContent = on ? "✓ Done" : "Mark done"; setVal(slot, "$done", on); if (on) $$("[data-carry]", el).filter(x => x.closest("section") === el).forEach(x => x._commit && x._commit()); });
-  el.append(h("div", { class: "quick" }, db_));
+  const subOn = !X && !slot.preview && !!((doc && doc.sub) || (!slot.gap && awayOf(slot.date)) || ui.subOpen === slot.key);
+  if (subOn) el.append(subCard(slot, db_));
+  else el.append(h("div", { class: "quick" + (X || slot.preview || readOnly ? "" : " two") }, db_, X || slot.preview || readOnly ? null : h("button", { type: "button", class: "btn ghost", onclick: () => { ui.subOpen = slot.key; render(); } }, "Did something else")));
+  const mark = el.children.length;
   // prescription
   const rxb = h("div", { class: "rxbody", html: s.body });
   hydrate(rxb, slot, "b"); applyNames(rxb);
@@ -1736,6 +1795,7 @@ function dayBlock(slot) {
     el.append(h("div", { class: "card stack" }, h("h2", { text: "Finisher log" }), fl, fd));
   }
   const rp = renamePanel(namesIn([s.body, s.log, s.fin && s.fin.body])); if (rp) el.append(rp);
+  if (subOn) { const kids = Array.from(el.children).slice(mark); el.append(h("details", { class: "ref planned" }, h("summary", null, "Planned session: ", h("span", { html: s.title })), h("div", { class: "refbody stack" }, ...kids))); }
   const notes = h("textarea", { class: "in", placeholder: "How it went, niggles, what to change" }); notes.value = (doc && doc.notes) || "";
   notes.addEventListener("input", () => setVal(slot, "$notes", notes.value));
   el.append(h("label", { class: "f" }, "Notes", notes));
@@ -1745,6 +1805,60 @@ function dayBlock(slot) {
   el.append(navRow(slot));
   return el;
 }
+/* ---------------- did something else / pack ladder banners ---------------- */
+const SUB_TYPES = ["Run", "Walk / hike", "Pack march", "Swim", "Gym", "Bike", "Sport", "Other"];
+function subCard(slot, db_) {
+  const doc = LOGS[slot.key], cur = Object.assign({ what: "", type: "", mins: "", km: "", kg: "", notes: "", counts: false }, (doc && doc.sub) || {});
+  const save = () => setVal(slot, "$sub", Object.assign({}, cur));
+  const box = h("div", { class: "card stack sub", id: "subCard" }, h("h2", { text: "What you did instead" }));
+  const inp1 = (k, lab, im, ph) => { const x = h("input", { class: "in", value: cur[k] || "", inputmode: im || "text", placeholder: ph || "", autocomplete: "off" }); x.addEventListener("input", () => { cur[k] = x.value; save(); }); return h("label", { class: "f" }, lab, x); };
+  const chips = h("div", { class: "chips" }, SUB_TYPES.map(t => h("button", { type: "button", class: "tog", "aria-pressed": String(cur.type === t), style: "padding:0 12px", onclick: ev => {
+    cur.type = cur.type === t ? "" : t; $$("button", ev.currentTarget.parentNode).forEach(b => b.setAttribute("aria-pressed", String(b.textContent === cur.type))); save(); } }, t)));
+  const nt = h("textarea", { class: "in", rows: "2", placeholder: "Where, how it felt, anything else" }); nt.value = cur.notes || ""; nt.addEventListener("input", () => { cur.notes = nt.value; save(); });
+  const done = !!(doc && doc.done);
+  const ct = h("button", { type: "button", class: "done", "aria-pressed": String(done) }, done ? "✓ Counts as the planned session" : "Count it as the planned session");
+  ct.addEventListener("click", () => { const on = ct.getAttribute("aria-pressed") !== "true"; ct.setAttribute("aria-pressed", String(on)); ct.textContent = on ? "✓ Counts as the planned session" : "Count it as the planned session"; cur.counts = on; save(); setVal(slot, "$done", on); if (on) $$("[data-carry]", ct.closest("section") || document).forEach(x => x._commit && x._commit()); if (slot.pack) render(); });
+  box.append(inp1("what", "What you did", "text", "e.g. 12km coastal hike, 15kg pack"), chips,
+    h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric"), inp1("km", "Distance (km)", "decimal"), inp1("kg", "Pack / load (kg)", "decimal")),
+    h("label", { class: "f" }, "Notes", nt), ct,
+    h("p", { class: "small", text: "Counting it marks the planned session done" + (slot.s.kind === "elc" ? " and moves you up the pack march ladder" : "") + ". Leave it off when it doesn't cover the planned work." }));
+  if (doc && doc.sub) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (readOnly) return; setVal(slot, "$sub", null); if (cur.counts) setVal(slot, "$done", false); ui.subOpen = null; render(); } }, "Remove this entry"));
+  else if (!awayOf(slot.date)) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { ui.subOpen = null; render(); } }, "Cancel"));
+  return box;
+}
+function packBanner(slot) {
+  const L = slot.pack, list = PACK.list;
+  const lastE = L.last >= 0 ? list[L.last] : null, lastDoc = L.lastKey ? LOGS[L.lastKey] : null;
+  const lastTxt = lastE ? "Last completed march: " + plain(lastE.title) + (lastDoc && lastDoc.date ? " on " + fmt(lastDoc.date) : "") + "." : "No pack march completed yet.";
+  if (slot.adj) {
+    const box = h("div", { class: "banner adj stack" }, h("div", null, h("b", { text: "Adjusted to step " + (L.lvl + 1) + " of " + L.n + ". " }),
+      lastTxt + (lastE ? " A missed march doesn't move you up, so this one picks up at the next step." : " The ladder starts at step 1 and moves up one step each time you complete a march.") + " As written: ", h("span", { html: slot.planned.title }), " (step " + (L.j + 1) + ")."));
+    box.append(h("details", { class: "aswr" }, h("summary", { text: "Show the session as written" }), patchHR(h("div", { class: "rxbody", html: slot.planned.body }))));
+    if (!readOnly) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { setVal(slot, "$asWritten", true); render(); } }, "Do it as written"));
+    return box;
+  }
+  if (L.asW && Math.min(L.j, L.last + 1) < L.j) return h("div", { class: "banner adj stack" }, h("div", null, h("b", { text: "As written: step " + (L.j + 1) + " of " + L.n + ". " }), lastTxt + " The ladder had this at step " + (L.last + 2) + "."),
+    readOnly ? null : h("button", { type: "button", class: "btn ghost sm", onclick: () => { setVal(slot, "$asWritten", false); render(); } }, "Back to the adjusted session"));
+  return h("div", { class: "packline small", text: "Pack march ladder: step " + (L.j + 1) + " of " + L.n + ". " + lastTxt });
+}
+function awayCard() {
+  const box = h("div", { class: "card stack", id: "awayCard" }, h("h2", { text: "Away dates" }),
+    h("p", { class: "small", text: "Leave, courses, anything that takes you off the program. Those days keep the planned session and open with a 'What you did instead' entry. Missed pack marches hold you on the ladder until you complete one." }));
+  const list = (S.away || []).slice().sort((a, b) => a.from < b.from ? -1 : 1);
+  list.forEach(a => box.append(h("div", { class: "awrow" }, h("div", null, h("b", { text: a.label || "Away" }), h("div", { class: "small", text: fmt(a.from) + " to " + fmt(a.to) })),
+    readOnly ? null : h("button", { type: "button", class: "mini-btn del", onclick: () => { S.away = (S.away || []).filter(x => x !== a); queueSettings(); render(); } }, "Remove"))));
+  if (readOnly) return box;
+  const f = h("input", { class: "in", type: "date" }), t = h("input", { class: "in", type: "date" }), l = h("input", { class: "in", placeholder: "Annual leave", autocomplete: "off" });
+  const msg = h("p", { class: "small" });
+  box.append(h("div", { class: "flds c3" }, h("label", { class: "f" }, "From", f), h("label", { class: "f" }, "To", t), h("label", { class: "f" }, "Label", l)), msg,
+    h("button", { type: "button", class: "btn ghost", onclick: () => {
+      const a = f.value, b = t.value || f.value;
+      if (!isISO(a) || !isISO(b) || b < a) { msg.textContent = "Pick a start date and an end date on or after it."; return; }
+      S.away = (S.away || []).concat([{ from: a, to: b, label: l.value.trim() || "Away" }]); queueSettings(); render();
+    } }, "Add away dates"));
+  return box;
+}
+
 function moveCard(slot) {
   const inst = slot.inst, d = slot.d;
   if (slot.gap || slot.preview || slot.ov != null || !inst || !SCHED.by[inst.iid] || readOnly) return null;
@@ -1862,6 +1976,7 @@ function agenda() {
     const sl = slotFor(fromNum(n));
     if (!sl || sl.after) break;
     if (sl.before || !sl.s) continue;
+    if (awayOf(sl.date)) continue;
     [sl].concat(extraSlots(sl)).forEach(x => { if (x.s.kind !== "rest" && !slotDone(x)) over.push(x); });
   }
   for (let n = Math.max(t0 + 1, a0); next.length < 3 && n < Math.max(t0, a0) + 40; n++) {
@@ -1927,7 +2042,8 @@ function viewCycle(v) {
   const list = h("div", { class: "card dlist" });
   for (let d = 0; d < 10; d++) {
     const sl = resolve(inst, d), s = sl.s, rest = s.kind === "rest", done = slotDone(sl), f = famOf(s);
-    const mv = (sl.moved && sl.ov == null ? "<b>Moved from D" + (sl.t + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
+    const sd = LOGS[sl.key] && LOGS[sl.key].sub, aw = awayOf(sl.date);
+    const mv = (aw ? "<b>Away" + (aw.label ? " (" + esc(aw.label) + ")" : "") + ".</b> " : "") + (sd ? "<b>Did instead: " + esc(sd.what || sd.type || "other") + ".</b> " : "") + (sl.adj ? "<b>Adjusted to step " + (sl.pack.lvl + 1) + ".</b> " : "") + (sl.moved && sl.ov == null ? "<b>Moved from D" + (sl.t + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
     list.append(h("button", { type: "button", class: "drow" + (rest ? " rest" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, onclick: () => { ui.tab = "today"; ui.fromCycle = inst.iid; ui.sel = sl.date && isISO(S.a1Start) ? { date: sl.date } : { iid: inst.iid, d }; render(); window.scrollTo(0, 0); } },
       h("div", { class: "dn" }, "D" + (d + 1), h("small", { text: sl.date ? fmt(sl.date, { weekday: undefined }) : SHIFTS[d] })),
       h("div", null, h("div", { class: "tt", html: rest ? "Rest" : s.title }), h("div", { class: "pl", html: mv + (rest ? (s.src || "") : (sl.ov != null ? "Test week overlay" : renamePlan(s.plan) + (s.fin ? " · <b>+ " + esc(s.fin.title) + "</b>" : ""))) })),
@@ -2122,13 +2238,18 @@ function viewProgress(v) {
     : emptyChart("Push-ups and heaves", "Log reps on an SF push-up and heave day and the totals show here."));
   // pack marches
   const pk = logsSorted().filter(x => x.kind === "elc" && x.v && (x.v["f:Distance"] || x.v["f:Total time"] || x.v["f:First 5km split"])).map(x => {
-    const tp = CYC[x.tpl] && CYC[x.tpl].days[(x.day || 1) - 1], kg = tp && /(\d+)kg/.exec(tp.dress || ""), km = num(x.v["f:Distance"]), tm = parseTime(x.v["f:Total time"]);
+    const tp = CYC[x.tpl] && CYC[x.tpl].days[(x.day || 1) - 1], kg = /(\d+)kg/.exec(x.title || "") || (tp && /(\d+)kg/.exec(tp.dress || "")), km = num(x.v["f:Distance"]), tm = parseTime(x.v["f:Total time"]);
     const pace = x.v["f:Avg pace / km"] || (km && tm ? fmtMin(tm / km) + " /km" : "");
     return [fmt(x.date, { weekday: undefined }) + " · " + x.iid, kg ? kg[1] + "kg" : "·", km != null ? km + "km" : (x.v["f:Distance"] || "·"), x.v["f:Total time"] || "·", x.v["f:First 5km split"] || "·", pace || "·"];
   });
   box.append(pk.length ? h("div", { class: "card stack" }, h("h2", { text: "Pack marches" }), h("div", { class: "small", text: "Load from the session, the rest from your log" }),
     h("div", { class: "tw" }, h("table", { class: "bm" }, h("tr", null, ["March", "Load", "Dist", "Time", "First 5km", "Pace"].map(t => h("th", { text: t }))), pk.map(r => h("tr", null, r.map(c => h("td", { text: c })))))))
     : emptyChart("Pack marches", "Logged marches list here with load, distance, time and pace."));
+  // what you did instead
+  const subs = logsSorted().filter(x => x.sub && (x.sub.what || x.sub.type || x.sub.mins || x.sub.km));
+  if (subs.length) box.append(h("div", { class: "card stack" }, h("h2", { text: "What you did instead" }), h("div", { class: "small", text: "Days you logged something in place of the program. Counted = marked as the planned session." }),
+    h("div", { class: "tw" }, h("table", { class: "bm" }, h("tr", null, ["Day", "What", "Min", "km", "kg", "Counted"].map(t => h("th", { text: t }))),
+      subs.slice(-20).reverse().map(x => h("tr", null, [fmt(x.date, { weekday: undefined }) + " · " + (x.iid || ""), (x.sub.what || "") + (x.sub.type ? " (" + x.sub.type + ")" : ""), x.sub.mins || "·", x.sub.km || "·", x.sub.kg || "·", x.done ? "Yes" : "No"].map(c => h("td", { text: String(c) }))))))));
   // benchmarks
   const testKey = Object.keys(LOGS).find(k => /-ov$/.test(k) && LOGS[k].kind === "test") || "";
   const rows = [
@@ -2190,6 +2311,7 @@ function viewSetup(v) {
     if (SCHED.dropped.length) add("Dropped cycles", SCHED.dropped.join(", "));
     if (isISO(S.testDate)) { const t = slotFor(S.testDate); add("Test lands on", t && t.inst && t.inst.iid ? t.inst.iid + " D" + (t.d + 1) : t && t.gap ? "a gap day" : "outside the program"); }
   } else add("Start date", "not set");
+  box.append(awayCard());
   box.append(h("div", { class: "card stack" }, h("h2", { text: "Planner" }), h("div", { class: "kv" }, kv),
     SCHED.short > 0 ? h("div", { class: "banner test", text: "Course date is too close by about " + SCHED.short * 10 + " days, even with 5 cycles dropped." }) : null));
   // numbers
@@ -2371,8 +2493,8 @@ function renderStrip() {
   const cells = h("div", { class: "cells" });
   for (let p = 0; p < 10; p++) {
     const sl = resolve(inst, p), f = famOf(sl.s), done = slotDone(sl), nx = extraSlots(sl).length;
-    const lab = (nx ? "Two sessions. " : "") + "D" + (p + 1) + " " + SHIFTS[p] + (sl.date ? ", " + fmt(sl.date) : "") + ": " + (f ? txt(h("i", { html: sl.s.title })) + (done ? ", done" : "") : "rest");
-    cells.append(h("button", { type: "button", class: "sc " + SHIFTS[p] + (sl.date && sl.date === today ? " now" : "") + (p === c.sel ? " sel" : "") + (nx ? " plus" : ""), "aria-label": lab, "aria-current": p === c.sel ? "true" : null,
+    const lab = (awayOf(sl.date) ? "Away. " : "") + (nx ? "Two sessions. " : "") + "D" + (p + 1) + " " + SHIFTS[p] + (sl.date ? ", " + fmt(sl.date) : "") + ": " + (f ? txt(h("i", { html: sl.s.title })) + (done ? ", done" : "") : "rest");
+    cells.append(h("button", { type: "button", class: "sc " + SHIFTS[p] + (sl.date && sl.date === today ? " now" : "") + (p === c.sel ? " sel" : "") + (nx ? " plus" : "") + (awayOf(sl.date) ? " away" : ""), "aria-label": lab, "aria-current": p === c.sel ? "true" : null,
       onclick: () => { ui.tab = "today"; ui.fromCycle = null; ui.cycle = null; ui.sel = sl.date && isISO(S.a1Start) ? { date: sl.date } : { iid: inst.iid, d: p }; render(); window.scrollTo(0, 0); } },
       h("span", { class: "c", text: "D" + (p + 1) }), h("span", { class: "dt", text: sl.date ? String(+sl.date.slice(8)) : "·" }),
       h("span", { class: "mk" + (f ? "" : " r") + (done ? " on" : "") + (sl.moved && sl.ov == null ? " mv" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, text: f ? f[1] : "R" })));
