@@ -24,7 +24,7 @@ The full TRG selection program as a single-page web app: 10-day roster strip, ev
 
 ## Sharing it
 
-Send the site address. Each person sets their own start date, course and fitness test dates, age, 1RMs and kit in Setup.
+Send the site address. Each person sets their own start date, course and fitness test dates, age, 1RMs, kit, bar and plates in Setup.
 
 ## Updating
 
