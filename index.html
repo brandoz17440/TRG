@@ -1504,13 +1504,14 @@ function weightsBlock(slot, html, pre) {
   return box;
 }
 // every exercise with a logged weight or distance, for the Progress chart
-const wtOf = (x, n) => { const v = x.v || {}; return num(v["str:" + n + ":kg"]) || num(v["wt:" + n]) || num(v["fin:wt:" + n]); };
+const wtOf = (x, n) => { const v = x.v || {}; return num(v["str:" + n + ":kg"]) || num(v["wt:" + n]) || num(v["fin:wt:" + n]) || subKg(x, n); };
 function kgNames() {
   const out = [];
   logsSorted().forEach(x => Object.keys(x.v || {}).forEach(k => {
     const m = /^str:(.+):(kg|cm)$/.exec(k) || /^(?:fin:)?wt:(.+)$/.exec(k);
     if (m && num(x.v[k]) && !out.some(o => o.n === m[1])) out.push({ n: m[1], unit: m[2] === "cm" ? "cm" : "kg" });
   }));
+  logsSorted().forEach(x => subEx(x).forEach(e => { const n = canonEx(e.n); if (num(e.kg) && !out.some(o => o.n === n)) out.push({ n, unit: "kg" }); }));
   const order = liftsAll(); out.sort((a, b) => { const ia = order.indexOf(a.n), ib = order.indexOf(b.n); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
   return out;
 }
@@ -1522,7 +1523,8 @@ function liftsAll() {
 }
 function logE1rm(x, n) {
   const v = x.v || {}, st = num(v["str:" + n + ":e1rm"]); if (st) return st;
-  const kg = num(v["str:" + n + ":kg"]); if (!kg) return null;
+  const kg = num(v["str:" + n + ":kg"]);
+  if (!kg) { const sk = subKg(x, n), sr = subReps(x, n); return sk && sr.length ? e1rm(sk, Math.max.apply(null, sr)) : null; }
   const reps = Object.keys(v).filter(k => k.indexOf("str:" + n + ":s") === 0).map(k => num(v[k])).filter(r => r && r > 0);
   return reps.length ? e1rm(kg, Math.max.apply(null, reps)) : null;
 }
@@ -1582,7 +1584,7 @@ function plateBox(i) {
 }
 
 /* ---------------- personal bests ---------------- */
-const maxReps = (x, n) => { const v = x.v || {}, r = Object.keys(v).filter(k => k.indexOf("str:" + n + ":s") === 0 && /:s\d+$/.test(k)).map(k => num(v[k])).filter(y => y && y > 0); return r.length ? Math.max.apply(null, r) : null; };
+const maxReps = (x, n) => { const v = x.v || {}, r0 = Object.keys(v).filter(k => k.indexOf("str:" + n + ":s") === 0 && /:s\d+$/.test(k)).map(k => num(v[k])).filter(y => y && y > 0), r = r0.length ? r0 : subReps(x, n); return r.length ? Math.max.apply(null, r) : null; };
 function bestE1rmBefore(n, key) { let b = null; logsSorted().forEach(x => { if (x.key === key || !x.v) return; const e = logE1rm(x, n); if (e && (b == null || e > b)) b = e; }); return b; }
 function prCard() {
   const rows = [], L = logsSorted().filter(x => x.v), lifts = liftsAll();
@@ -1596,7 +1598,7 @@ function prCard() {
     let hv = null, be = null;
     L.forEach(x => {
       const w = wtOf(x, n); if (w && (!hv || w > hv.v)) hv = { v: w, x };
-      const e = lifts.indexOf(n) >= 0 ? logE1rm(x, n) : null; if (e && (!be || e > be.e)) be = { e, x, kg: num(x.v["str:" + n + ":kg"]), r: maxReps(x, n) };
+      const e = lifts.indexOf(n) >= 0 ? logE1rm(x, n) : null; if (e && (!be || e > be.e)) be = { e, x, kg: num(x.v["str:" + n + ":kg"]) || subKg(x, n), r: maxReps(x, n) };
     });
     if (!hv && !be) return;
     const at = x => fmt(x.date) + (x.iid ? " (" + x.iid + " D" + x.day + ")" : "");
@@ -1945,17 +1947,85 @@ function dayBlock(slot) {
 }
 /* ---------------- did something else / pack ladder banners ---------------- */
 const SUB_TYPES = ["Run", "Walk / hike", "Pack march", "Swim", "Gym", "Bike", "Sport", "Other", "Rest / recovery"], SUB_REST = "Rest / recovery";
+// gym entry (user's call 4 Dec 2026): the list starts blank; each exercise takes a weight and reps per set, like the strength sheets.
+// Entries count in Progress charts and personal bests; lifts with a 1RM (liftsAll) update it on strength-day rules (rises on its own, 30% typo guard).
+const SUB_GYM = "Gym";
+const subEx = x => x && x.sub && x.sub.type === SUB_GYM && Array.isArray(x.sub.ex) ? x.sub.ex.filter(e => e && normT(e.n)) : [];
+// typed name -> the program's name (renames and letter case), so entries join the program logs
+function canonEx(t) {
+  t = normT(t); if (!t) return ""; const lo = t.toLowerCase();
+  const ren = Object.keys(S.rename || {}).find(o => normT(S.rename[o]).toLowerCase() === lo); if (ren) return ren;
+  return ALLNAMES.concat(LIFTS, Object.keys(S.oneRM || {})).find(n => n.toLowerCase() === lo) || t;
+}
+const subExFor = (x, n) => subEx(x).find(e => canonEx(e.n) === n) || null;
+const subKg = (x, n) => { const e = subExFor(x, n); return e ? num(e.kg) : null; };
+const subReps = (x, n) => { const e = subExFor(x, n); return e ? (e.r || []).map(num).filter(r => r && r > 0 && r <= 50) : []; };
+const gymLine = x => subEx(x).map(e => nm(canonEx(e.n)) + (num(e.kg) ? " " + num(e.kg) + " kg" : "") + ((e.r || []).filter(r => num(r)).length ? " x " + e.r.filter(r => num(r)).join("/") : "")).join("; ");
+function exSuggest() {
+  const out = [], add = n => { n = normT(n); if (n && out.indexOf(n) < 0) out.push(n); };
+  ALLNAMES.forEach(o => add(nm(o))); logsSorted().forEach(x => subEx(x).forEach(e => add(e.n)));
+  return out.sort((a, b) => a.localeCompare(b));
+}
+function subRm(slot, n, kgI, setIns) {
+  const box = h("div", { class: "est hidden", "aria-live": "polite" }), prb = h("span", { class: "prb hidden", text: "Personal best" }), line = h("span"),
+    use = h("button", { type: "button", class: "mini-btn" }, "Use this"), prev = bestE1rmBefore(n, slot.key);
+  let cur = null;
+  const calc = () => { const kg = num(kgI.value), reps = setIns.map(x => num(x.value)).filter(r => r && r > 0 && r <= 50); if (!kg || kg <= 0 || !reps.length) return null; const r = Math.max.apply(null, reps); return { e: e1rm(kg, r), kg, r }; };
+  const show = commit => {
+    const c = calc(); cur = c;
+    if (commit && c && !readOnly) { const sv = num(S.oneRM[n]); if (!sv || (c.e > sv && c.e <= sv * 1.3)) saveRM(n, c, slot); }
+    box.classList.toggle("hidden", !c); if (!c) return;
+    prb.classList.toggle("hidden", !(prev != null && c.e > prev));
+    const saved = num(S.oneRM[n]), src = S.oneRMsrc[n];
+    line.textContent = "Est. 1RM " + c.e + " kg from " + c.kg + " kg x " + c.r + " (SASR load table). " + (saved === c.e ? (src && src.key === slot.key ? "Saved as your 1RM." : "Matches your saved 1RM.")
+      : saved && c.e > saved ? "Well above your saved " + saved + " kg, so it wasn't saved. Check the entry." : saved ? "Your saved 1RM stays " + saved + " kg: it only rises on its own." : "");
+    use.classList.toggle("hidden", saved === c.e || readOnly);
+  };
+  use.addEventListener("click", () => { if (cur) { saveRM(n, cur, slot); show(false); } });
+  box.append(prb, line, use);
+  [kgI].concat(setIns).forEach(x => { x.addEventListener("input", () => show(false)); x.addEventListener("change", () => show(true)); });
+  show(false);
+  return box;
+}
+function gymList(slot, cur, save) {
+  if (!Array.isArray(cur.ex)) cur.ex = [];
+  const again = (focusLast) => { ui.subOpen = slot.key; render(); if (focusLast) setTimeout(() => { const xs = $$("#subCard .gym .exh input"); if (xs.length) xs[xs.length - 1].focus(); }, 40); };
+  const wrap = h("div", { class: "stack gym" }, h("h3", { text: "Exercises" }), h("datalist", { id: "exNames" }, exSuggest().map(n => h("option", { value: n }))));
+  cur.ex.forEach((e, i) => {
+    if (!Array.isArray(e.r) || !e.r.length) e.r = ["", "", ""];
+    const lab = normT(e.n) || "Exercise " + (i + 1);
+    const nmI = h("input", { class: "in", value: e.n || "", placeholder: "Exercise", autocomplete: "off", list: "exNames", enterkeyhint: "done", "aria-label": "Exercise " + (i + 1) + " name" });
+    nmI.addEventListener("input", () => { e.n = nmI.value; save(); });
+    nmI.addEventListener("change", () => { e.n = normT(nmI.value); save(); again(); });
+    const kgI = h("input", { class: "in", value: e.kg || "", inputmode: "decimal", placeholder: "kg", autocomplete: "off", enterkeyhint: "done", "aria-label": lab + " weight in kg" });
+    kgI.addEventListener("input", () => { e.kg = kgI.value; save(); });
+    const setIns = e.r.map((v, j) => { const x = h("input", { class: "in", value: v || "", inputmode: "numeric", placeholder: "reps", autocomplete: "off", enterkeyhint: "done", "aria-label": lab + " set " + (j + 1) + " reps" }); x.addEventListener("input", () => { e.r[j] = x.value; save(); }); return x; });
+    const n = canonEx(e.n);
+    const ctl = h("div", { class: "exf" },
+      h("button", { type: "button", class: "mini-btn", onclick: () => { if (e.r.length < 10) { e.r.push(""); save(); again(); } } }, "+ Set"),
+      e.r.length > 1 ? h("button", { type: "button", class: "mini-btn", onclick: () => { e.r.pop(); save(); again(); } }, "- Set") : null,
+      h("button", { type: "button", class: "mini-btn del", onclick: () => { cur.ex.splice(i, 1); save(); again(); } }, "Remove"));
+    if (n && isBarbell(n)) ctl.append(plateBox(kgI));
+    const card = h("div", { class: "ex" }, h("div", { class: "exh" }, nmI), h("div", { class: "exin" }, h("label", { class: "f" }, "Weight (kg)", kgI)),
+      h("div", { class: "sets" }, setIns.map((x, j) => h("label", { class: "f" }, "Set " + (j + 1), x))), ctl);
+    if (n && liftsAll().indexOf(n) >= 0) card.append(subRm(slot, n, kgI, setIns));
+    wrap.append(card);
+  });
+  wrap.append(h("button", { type: "button", class: "btn ghost", onclick: () => { cur.ex.push({ n: "", kg: "", r: ["", "", ""] }); save(); again(true); } }, "+ Add exercise"),
+    h("p", { class: "small", text: "Weights and reps go into Progress and your personal bests. Pick a name from the list to join an exercise's program logs. A lift with a 1RM works as on strength days: the 1RM rises on its own, and a lower estimate or a jump of more than 30% needs Use this." }));
+  return wrap;
+}
 function subCard(slot, db_) {
   const doc = LOGS[slot.key], cur = Object.assign({ what: "", type: "", mins: "", km: "", kg: "", notes: "", counts: false }, (doc && doc.sub) || {});
   const save = () => setVal(slot, "$sub", Object.assign({}, cur));
   const box = h("div", { class: "card stack sub", id: "subCard" }, h("h2", { text: "What you did instead" }));
   const inp1 = (k, lab, im, ph) => { const x = h("input", { class: "in", value: cur[k] || "", inputmode: im || "text", placeholder: ph || "", autocomplete: "off" }); x.addEventListener("input", () => { cur[k] = x.value; save(); }); return h("label", { class: "f" }, lab, x); };
   const chips = h("div", { class: "chips" }, SUB_TYPES.map(t => h("button", { type: "button", class: "tog", "aria-pressed": String(cur.type === t), style: "padding:0 12px", onclick: ev => {
-    const was = cur.type === SUB_REST; cur.type = cur.type === t ? "" : t;
+    const was = cur.type === SUB_REST, wasG = cur.type === SUB_GYM; cur.type = cur.type === t ? "" : t;
     $$("button", ev.currentTarget.parentNode).forEach(b => b.setAttribute("aria-pressed", String(b.textContent === cur.type)));
     const rest = cur.type === SUB_REST;
     if (rest && cur.counts) { cur.counts = false; setVal(slot, "$done", false); } // a rest day doesn't stand in for the session
-    save(); if (rest !== was) { ui.subOpen = slot.key; render(); setTimeout(() => { const n = $("#subNotes"); if (n && rest) n.focus(); }, 30); } } }, t)));
+    save(); if (rest !== was || (cur.type === SUB_GYM) !== wasG) { ui.subOpen = slot.key; render(); setTimeout(() => { const n = $("#subNotes"); if (n && rest) n.focus(); }, 30); } } }, t)));
   const isRest = cur.type === SUB_REST;
   const nt = h("textarea", { class: "in", id: "subNotes", rows: isRest ? "4" : "2", placeholder: isRest ? "Why: recalled to work, sick, sore, travel, sleep after nights, what recovery you did" : "Where, how it felt, anything else" }); nt.value = cur.notes || ""; nt.addEventListener("input", () => { cur.notes = nt.value; save(); });
   const done = !!(doc && doc.done);
@@ -1963,10 +2033,11 @@ function subCard(slot, db_) {
   ct.addEventListener("click", () => { const on = ct.getAttribute("aria-pressed") !== "true"; ct.setAttribute("aria-pressed", String(on)); ct.textContent = on ? "✓ Counts as the planned session" : "Count it as the planned session"; cur.counts = on; save(); setVal(slot, "$done", on); if (on) $$("[data-carry]", ct.closest("section") || document).forEach(x => x._commit && x._commit()); if (slot.lad) render(); });
   if (isRest) box.append(chips, h("label", { class: "f" }, "Notes: why you rested and any recovery", nt),
     h("p", { class: "small", text: "Rest or recovery in place of the session. The planned session stays missed" + (slot.lad ? ", so the " + slot.lad.L.name.toLowerCase() + " holds at its current step" : "") + "." }));
-  else box.append(inp1("what", "What you did", "text", "e.g. 12km coastal hike, 15kg pack"), chips,
-    h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric"), inp1("km", "Distance (km)", "decimal"), inp1("kg", "Pack / load (kg)", "decimal")),
+  else box.append(...[inp1("what", "What you did", "text", cur.type === SUB_GYM ? "e.g. Hotel gym, upper body" : "e.g. 12km coastal hike, 15kg pack"), chips,
+    cur.type === SUB_GYM ? h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric")) : h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric"), inp1("km", "Distance (km)", "decimal"), inp1("kg", "Pack / load (kg)", "decimal")),
+    cur.type === SUB_GYM ? gymList(slot, cur, save) : null,
     h("label", { class: "f" }, "Notes", nt), ct,
-    h("p", { class: "small", text: "Counting it marks the planned session done" + (slot.lad ? " and moves you up the " + slot.lad.L.name.toLowerCase() : "") + ". Leave it off when it doesn't cover the planned work." }));
+    h("p", { class: "small", text: "Counting it marks the planned session done" + (slot.lad ? " and moves you up the " + slot.lad.L.name.toLowerCase() : "") + ". Leave it off when it doesn't cover the planned work." })].filter(Boolean));
   if (doc && doc.sub) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (readOnly) return; setVal(slot, "$sub", null); if (cur.counts) setVal(slot, "$done", false); ui.subOpen = null; render(); } }, "Remove this entry"));
   else if (!awayOf(slot.date)) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { ui.subOpen = null; render(); } }, "Cancel"));
   return box;
@@ -2399,7 +2470,7 @@ function viewProgress(v) {
   const subs = logsSorted().filter(x => x.sub && (x.sub.what || x.sub.type || x.sub.mins || x.sub.km || x.sub.notes));
   if (subs.length) box.append(h("div", { class: "card stack" }, h("h2", { text: "What you did instead" }), h("div", { class: "small", text: "Days you logged something in place of the program. Counted = marked as the planned session." }),
     h("div", { class: "tw" }, h("table", { class: "bm" }, h("tr", null, ["Day", "What", "Min", "km", "kg", "Counted"].map(t => h("th", { text: t }))),
-      subs.slice(-20).reverse().map(x => h("tr", null, [fmt(x.date, { weekday: undefined }) + " · " + (x.iid || ""), (x.sub.type === "Rest / recovery" ? "Rest / recovery" + (x.sub.notes ? ": " + x.sub.notes : "") : (x.sub.what || "") + (x.sub.type ? " (" + x.sub.type + ")" : "")), x.sub.mins || "·", x.sub.km || "·", x.sub.kg || "·", x.done ? "Yes" : "No"].map(c => h("td", { text: String(c) }))))))));
+      subs.slice(-20).reverse().map(x => h("tr", null, [fmt(x.date, { weekday: undefined }) + " · " + (x.iid || ""), (x.sub.type === "Rest / recovery" ? "Rest / recovery" + (x.sub.notes ? ": " + x.sub.notes : "") : (x.sub.what || "") + (x.sub.type ? " (" + x.sub.type + ")" : "") + (gymLine(x) ? ": " + gymLine(x) : "")), x.sub.mins || "·", x.sub.km || "·", x.sub.kg || "·", x.done ? "Yes" : "No"].map(c => h("td", { text: String(c) }))))))));
   // benchmarks
   const testKey = Object.keys(LOGS).find(k => /-ov$/.test(k) && LOGS[k].kind === "test") || "";
   const rows = [
