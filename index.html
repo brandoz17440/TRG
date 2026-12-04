@@ -1999,20 +1999,28 @@ function gymList(slot, cur, save) {
     nmI.addEventListener("change", () => { e.n = normT(nmI.value); save(); again(); });
     const kgI = h("input", { class: "in", value: e.kg || "", inputmode: "decimal", placeholder: "kg", autocomplete: "off", enterkeyhint: "done", "aria-label": lab + " weight in kg" });
     kgI.addEventListener("input", () => { e.kg = kgI.value; save(); });
+    // your own rest time (user's call 4 Dec 2026): a Rest button, and logging a set on today's entry starts it (Setup, Gym switch)
+    const rsI = h("input", { class: "in", value: e.rest || "", inputmode: "text", placeholder: "1:30 or 90 sec", autocomplete: "off", enterkeyhint: "done", "aria-label": lab + " rest between sets" });
+    const rsB = h("button", { type: "button", class: "mini-btn" }), who = () => nm(canonEx(e.n)) || lab;
+    const paintR = () => { const t = restSec(e.rest); rsB.classList.toggle("hidden", !t); rsB.textContent = t ? "Rest " + fmtMin(t / 60) : ""; };
+    rsI.addEventListener("input", () => { e.rest = rsI.value; save(); paintR(); });
+    rsB.addEventListener("click", () => { const t = restSec(e.rest); if (t) startTimer(t, who()); });
+    paintR();
     const setIns = e.r.map((v, j) => { const x = h("input", { class: "in", value: v || "", inputmode: "numeric", placeholder: "reps", autocomplete: "off", enterkeyhint: "done", "aria-label": lab + " set " + (j + 1) + " reps" }); x.addEventListener("input", () => { e.r[j] = x.value; save(); }); return x; });
+    setIns.forEach(x => x.addEventListener("change", () => { const t = restSec(e.rest); if (t && S.restAuto !== false && num(x.value) > 0 && slot.date === todayISO()) startTimer(t, who()); }));
     const n = canonEx(e.n);
-    const ctl = h("div", { class: "exf" },
+    const ctl = h("div", { class: "exf" }, rsB,
       h("button", { type: "button", class: "mini-btn", onclick: () => { if (e.r.length < 10) { e.r.push(""); save(); again(); } } }, "+ Set"),
       e.r.length > 1 ? h("button", { type: "button", class: "mini-btn", onclick: () => { e.r.pop(); save(); again(); } }, "- Set") : null,
       h("button", { type: "button", class: "mini-btn del", onclick: () => { cur.ex.splice(i, 1); save(); again(); } }, "Remove"));
     if (n && isBarbell(n)) ctl.append(plateBox(kgI));
-    const card = h("div", { class: "ex" }, h("div", { class: "exh" }, nmI), h("div", { class: "exin" }, h("label", { class: "f" }, "Weight (kg)", kgI)),
+    const card = h("div", { class: "ex" }, h("div", { class: "exh" }, nmI), h("div", { class: "exin" }, h("label", { class: "f" }, "Weight (kg)", kgI), h("label", { class: "f" }, "Rest", rsI)),
       h("div", { class: "sets" }, setIns.map((x, j) => h("label", { class: "f" }, "Set " + (j + 1), x))), ctl);
     if (n && liftsAll().indexOf(n) >= 0) card.append(subRm(slot, n, kgI, setIns));
     wrap.append(card);
   });
   wrap.append(h("button", { type: "button", class: "btn ghost", onclick: () => { cur.ex.push({ n: "", kg: "", r: ["", "", ""] }); save(); again(true); } }, "+ Add exercise"),
-    h("p", { class: "small", text: "Weights and reps go into Progress and your personal bests. Pick a name from the list to join an exercise's program logs. A lift with a 1RM works as on strength days: the 1RM rises on its own, and a lower estimate or a jump of more than 30% needs Use this." }));
+    h("p", { class: "small", text: "Set a rest (1:30, 90 sec or 2 min) and logging a set on today's entry starts the timer. Weights and reps go into Progress and your personal bests. Pick a name from the list to join an exercise's program logs. A lift with a 1RM works as on strength days: the 1RM rises on its own, and a lower estimate or a jump of more than 30% needs Use this." }));
   return wrap;
 }
 function subCard(slot, db_) {
