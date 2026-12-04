@@ -645,39 +645,59 @@ function extraSlots(slot) {
 }
 // away dates (user's call 3 Dec 2026): S.away = [{ from, to, label }]; the planned session stays, you log what you did instead
 const awayOf = date => isISO(date) ? (S.away || []).find(a => date >= a.from && date <= a.to) || null : null;
-// pack march ladder (user's call 3 Dec 2026): a missed march doesn't move you up; the next one runs at the step after your last completed one.
-// Steps are the program's own marches in schedule order (Holds included, test-week days left out). "Do it as written" ($asWritten) takes the planned step.
+// hold-on-a-miss ladders: a missed session doesn't move you up; the next one runs at the step after your last completed one.
+// Pack marches (user's call 3 Dec 2026); runs (kind run: ESD, intervals, MAS, time trial, set runs) and swims (kind swim) added 4 Dec 2026 (user's call).
+// Steps are the program's own sessions in schedule order (Holds included, test-week days left out). "Do it as written" ($asWritten) takes the planned step.
+// Pack step 1 is the 5km / 20kg march from the A1 D10 TRG land baseline, march only (user's call 4 Dec 2026); marking A1 D10 done completes it.
 function ovAt(inst, d) { const date = slotDate(inst, d); if (!date || !isISO(S.testDate) || d === 5 || d === 6) return false; const off = dnum(date) - dnum(S.testDate); return off >= -6 && off <= 1; }
-let PACK = { sig: "", list: [] };
-function packTrack() {
-  if (typeof SCHED === "undefined" || !SCHED) return [];
+const PACK5 = { kind: "elc", title: "Pack march: 20kg, 5km", src: "TRG land baseline (A1 D10), march only", dress: "20kg pack, boots", inten: "Test pace", venue: "Flat, measured 5km", plan: "20kg, 5km, walking, under 40:00",
+  body: '<p class="rx"><b>20kg, 5km.</b> The march from the TRG land baseline (A1 D10), without the deadlift and vest work. Flat, measured 5km, boots, walking only. TRG test standard: under 40:00 (8:00/km). Load = total pack weight. Drink before, during and after; eat within 30 min after (SF).</p>',
+  log: '<div class="flds c2"><div class="fld"><span>Total time</span><i></i></div><div class="fld"><span>Distance</span><i></i></div><div class="fld"><span>Avg pace / km</span><i></i></div><div class="fld"><span>Hotspots / feet</span><i></i></div><div class="fld"><span>Water / food</span><i></i></div></div>' };
+const LADDERS = [
+  { id: "pack", kinds: ["elc"], name: "Pack march ladder", one: "march", none: "No pack march completed yet." },
+  { id: "run", kinds: ["run"], name: "Run ladder", one: "run", none: "No run completed yet." },
+  { id: "swim", kinds: ["swim"], name: "Swim ladder", one: "swim", none: "No swim completed yet." }];
+const ladFor = s => s ? LADDERS.find(L => L.kinds.indexOf(s.kind) >= 0) || null : null;
+const isBaseline5 = (inst, t) => inst.iid === "A1" && t === 9 && CYC.A1.days[9].kind === "test";
+let LAD = { sig: "", tracks: {} };
+function ladTracks() {
+  if (typeof SCHED === "undefined" || !SCHED) return {};
   const sig = SCHED.seq.map(x => x.iid + (x.start || "")).join(",") + "|" + S.testDate + "|" + JSON.stringify(S.moves || {});
-  if (PACK.sig === sig) return PACK.list;
-  const list = [];
-  SCHED.seq.forEach(inst => CYC[inst.tpl].days.forEach((s, t) => {
-    if (s.kind !== "elc") return;
-    const p = posOf(inst, t); if (p < 0 || ovAt(inst, p)) return;
-    list.push({ inst, t, p, key: inst.iid + "_D" + (t + 1), title: s.title });
+  if (LAD.sig === sig) return LAD.tracks;
+  const tracks = {}; LADDERS.forEach(L => { tracks[L.id] = []; });
+  SCHED.seq.forEach(inst => permOf(inst).forEach((t, p) => {
+    if (ovAt(inst, p)) return;
+    const s = CYC[inst.tpl].days[t], key = inst.iid + "_D" + (t + 1);
+    if (isBaseline5(inst, t)) { tracks.pack.push({ inst, t, p, key, title: PACK5.title, syn: PACK5 }); return; }
+    const L = ladFor(s); if (L) tracks[L.id].push({ inst, t, p, key, title: s.title });
   }));
-  PACK = { sig, list };
-  return list;
+  LAD = { sig, tracks };
+  return tracks;
 }
-function packLevels() {
-  const out = {}; let last = -1, lastKey = "";
-  packTrack().forEach((e, j) => {
-    const doc = LOGS[e.key], asW = !!(doc && doc.asWritten), lvl = asW ? j : Math.min(j, last + 1);
-    out[e.key] = { j, lvl, last, lastKey, asW, n: PACK.list.length };
-    if (doc && doc.done) { last = Math.max(last, lvl); lastKey = e.key; }
+function ladLevels() {
+  const out = {}, tr = ladTracks();
+  LADDERS.forEach(Ld => {
+    const list = tr[Ld.id] || []; let last = -1, lastKey = "";
+    list.forEach((e, j) => {
+      const doc = LOGS[e.key], asW = !!(doc && doc.asWritten), lvl = asW ? j : Math.min(j, last + 1);
+      out[e.key] = { j, lvl, last, lastKey, asW, n: list.length, L: Ld, list };
+      if (doc && doc.done) { last = Math.max(last, lvl); lastKey = e.key; }
+    });
   });
   return out;
 }
-function packAdjust(slot) {
-  if (!slot || !slot.s || slot.s.kind !== "elc" || slot.ov != null || slot.t == null || !slot.inst || !isISO(S.a1Start) || slot.gap) return slot;
-  const L = packLevels()[slot.key]; if (!L) return slot;
-  slot.pack = L;
+function ladAdjust(slot) {
+  if (!slot || !slot.s || slot.ov != null || slot.t == null || !slot.inst || !isISO(S.a1Start) || slot.gap || slot.custom) return slot;
+  if (!ladFor(slot.s) && !isBaseline5(slot.inst, slot.t)) return slot;
+  const L = ladLevels()[slot.key]; if (!L) return slot;
+  slot.lad = L;
   if (L.asW || L.lvl >= L.j) return slot;
-  const e = PACK.list[L.lvl], tpl = CYC[e.inst.tpl];
-  const src = editsOnly({ inst: e.inst, d: e.p, t: e.t, date: slot.date, s: tpl.days[e.t], key: e.key, ov: null, tpl, phase: tpl.phase });
+  const e = L.list[L.lvl];
+  let src;
+  if (e.syn) src = { s: e.syn };
+  else { const tpl = CYC[e.inst.tpl]; src = editsOnly({ inst: e.inst, d: e.p, t: e.t, date: slot.date, s: tpl.days[e.t], key: e.key, ov: null, tpl, phase: tpl.phase }); }
+  // same session as written (ESD 4 x 1600m runs A1 to A6, say): nothing to swap, the banner still shows the held step
+  if (src.s.title === slot.s.title && src.s.plan === slot.s.plan && src.s.body === slot.s.body && src.s.log === slot.s.log) { L.same = true; return slot; }
   slot.planned = slot.s; slot.s = src.s; slot.adj = e;
   return slot;
 }
@@ -1330,7 +1350,7 @@ function compile(base, docs) {
   return s;
 }
 function tplDocId(slot) { return slot.ov == null && !slot.gap && slot.inst && CYC[slot.inst.tpl] && slot.t != null ? "t_" + slot.inst.tpl + "_D" + (slot.t + 1) : null; }
-function withEdits(slot) { return packAdjust(editsOnly(slot)); }
+function withEdits(slot) { return ladAdjust(editsOnly(slot)); }
 function editsOnly(slot) {
   if (!slot || !slot.s || slot.s.kind === "rest") return slot;
   const tid = tplDocId(slot), docs = [tid ? ED(tid) : null, ED("d_" + slot.key)].filter(Boolean);
@@ -1861,7 +1881,7 @@ function dayBlock(slot) {
   const meta = [s.src ? "<b>" + s.src + "</b>" : "", s.venue, s.dress, s.inten && s.inten !== "-" ? s.inten : ""].filter(Boolean).join(" · ");
   el.append(h("div", { class: "meta", html: meta }));
   if (ui.edit && ui.edit.key === slot.key && !readOnly) { el.append(editorCard(slot)); return el; }
-  if (slot.pack) el.append(packBanner(slot));
+  if (slot.lad) el.append(ladBanner(slot));
   const eds = s.edits || [];
   if (eds.length || s.finEdited) el.append(h("div", { class: "banner ed" }, "Edited by you: " + [eds.indexOf("d") >= 0 ? "this day" : "", eds.indexOf("t") >= 0 ? "every time this session runs" : "", s.finEdited ? "finisher, everywhere it appears" : ""].filter(Boolean).join(" · ") + ". ",
     readOnly ? null : h("button", { type: "button", class: "lnk", onclick: () => openEditor(slot, eds.indexOf("d") < 0 && eds.indexOf("t") >= 0 ? "tpl" : "day") }, "Edit or reset")));
@@ -1940,35 +1960,39 @@ function subCard(slot, db_) {
   const nt = h("textarea", { class: "in", id: "subNotes", rows: isRest ? "4" : "2", placeholder: isRest ? "Why: recalled to work, sick, sore, travel, sleep after nights, what recovery you did" : "Where, how it felt, anything else" }); nt.value = cur.notes || ""; nt.addEventListener("input", () => { cur.notes = nt.value; save(); });
   const done = !!(doc && doc.done);
   const ct = h("button", { type: "button", class: "done", "aria-pressed": String(done) }, done ? "✓ Counts as the planned session" : "Count it as the planned session");
-  ct.addEventListener("click", () => { const on = ct.getAttribute("aria-pressed") !== "true"; ct.setAttribute("aria-pressed", String(on)); ct.textContent = on ? "✓ Counts as the planned session" : "Count it as the planned session"; cur.counts = on; save(); setVal(slot, "$done", on); if (on) $$("[data-carry]", ct.closest("section") || document).forEach(x => x._commit && x._commit()); if (slot.pack) render(); });
+  ct.addEventListener("click", () => { const on = ct.getAttribute("aria-pressed") !== "true"; ct.setAttribute("aria-pressed", String(on)); ct.textContent = on ? "✓ Counts as the planned session" : "Count it as the planned session"; cur.counts = on; save(); setVal(slot, "$done", on); if (on) $$("[data-carry]", ct.closest("section") || document).forEach(x => x._commit && x._commit()); if (slot.lad) render(); });
   if (isRest) box.append(chips, h("label", { class: "f" }, "Notes: why you rested and any recovery", nt),
-    h("p", { class: "small", text: "Rest or recovery in place of the session. The planned session stays missed" + (slot.s.kind === "elc" ? ", so the pack march ladder holds at its current step" : "") + "." }));
+    h("p", { class: "small", text: "Rest or recovery in place of the session. The planned session stays missed" + (slot.lad ? ", so the " + slot.lad.L.name.toLowerCase() + " holds at its current step" : "") + "." }));
   else box.append(inp1("what", "What you did", "text", "e.g. 12km coastal hike, 15kg pack"), chips,
     h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric"), inp1("km", "Distance (km)", "decimal"), inp1("kg", "Pack / load (kg)", "decimal")),
     h("label", { class: "f" }, "Notes", nt), ct,
-    h("p", { class: "small", text: "Counting it marks the planned session done" + (slot.s.kind === "elc" ? " and moves you up the pack march ladder" : "") + ". Leave it off when it doesn't cover the planned work." }));
+    h("p", { class: "small", text: "Counting it marks the planned session done" + (slot.lad ? " and moves you up the " + slot.lad.L.name.toLowerCase() : "") + ". Leave it off when it doesn't cover the planned work." }));
   if (doc && doc.sub) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (readOnly) return; setVal(slot, "$sub", null); if (cur.counts) setVal(slot, "$done", false); ui.subOpen = null; render(); } }, "Remove this entry"));
   else if (!awayOf(slot.date)) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { ui.subOpen = null; render(); } }, "Cancel"));
   return box;
 }
-function packBanner(slot) {
-  const L = slot.pack, list = PACK.list;
+// same title on both (Swim, ESD: 4 x 1600m): name what differs, the plan or else the kit
+const ladDiff = (pl, cur) => plain(pl.title) !== plain(cur.title) ? "" : pl.plan && pl.plan !== cur.plan ? ": " + pl.plan : pl.dress && pl.dress !== cur.dress ? ", " + pl.dress : "";
+function ladBanner(slot) {
+  const L = slot.lad, Ld = L.L, list = L.list;
   const lastE = L.last >= 0 ? list[L.last] : null, lastDoc = L.lastKey ? LOGS[L.lastKey] : null;
-  const lastTxt = lastE ? "Last completed march: " + plain(lastE.title) + (lastDoc && lastDoc.date ? " on " + fmt(lastDoc.date) : "") + "." : "No pack march completed yet.";
+  const lastName = lastE ? (lastE.syn && L.lastKey === lastE.key ? "TRG land baseline (5km, 20kg)" : plain(lastE.title)) : "";
+  const lastTxt = lastE ? "Last completed " + Ld.one + ": " + lastName + (lastDoc && lastDoc.date ? " on " + fmt(lastDoc.date) : "") + "." : Ld.none;
   if (slot.adj) {
     const box = h("div", { class: "banner adj stack" }, h("div", null, h("b", { text: "Adjusted to step " + (L.lvl + 1) + " of " + L.n + ". " }),
-      lastTxt + (lastE ? " A missed march doesn't move you up, so this one picks up at the next step." : " The ladder starts at step 1 and moves up one step each time you complete a march.") + " As written: ", h("span", { html: slot.planned.title }), " (step " + (L.j + 1) + ")."));
+      lastTxt + (lastE ? " A missed " + Ld.one + " doesn't move you up, so this one picks up at the next step." : " The " + Ld.name.toLowerCase() + " starts at step 1 and moves up one step each time you complete a " + Ld.one + ".") + " As written: ", h("span", { html: slot.planned.title + ladDiff(slot.planned, slot.s) }), " (step " + (L.j + 1) + ")."));
     box.append(h("details", { class: "aswr" }, h("summary", { text: "Show the session as written" }), patchHR(h("div", { class: "rxbody", html: slot.planned.body }))));
     if (!readOnly) box.append(h("button", { type: "button", class: "btn ghost sm", onclick: () => { setVal(slot, "$asWritten", true); render(); } }, "Do it as written"));
     return box;
   }
   if (L.asW && Math.min(L.j, L.last + 1) < L.j) return h("div", { class: "banner adj stack" }, h("div", null, h("b", { text: "As written: step " + (L.j + 1) + " of " + L.n + ". " }), lastTxt + " The ladder had this at step " + (L.last + 2) + "."),
     readOnly ? null : h("button", { type: "button", class: "btn ghost sm", onclick: () => { setVal(slot, "$asWritten", false); render(); } }, "Back to the adjusted session"));
-  return h("div", { class: "packline small", text: "Pack march ladder: step " + (L.j + 1) + " of " + L.n + ". " + lastTxt });
+  if (L.same) return h("div", { class: "packline small", text: Ld.name + ": held at step " + (L.lvl + 1) + " of " + L.n + ", the same session as written (step " + (L.j + 1) + "). " + lastTxt });
+  return h("div", { class: "packline small", text: Ld.name + ": step " + (L.j + 1) + " of " + L.n + ". " + lastTxt + (L.j === 0 && list[0].syn && slot.s.kind === "test" ? " Marking this day done completes step 1, the 5km march." : "") });
 }
 function awayCard() {
   const box = h("div", { class: "card stack", id: "awayCard" }, h("h2", { text: "Away dates" }),
-    h("p", { class: "small", text: "Leave, courses, anything that takes you off the program. Those days keep the planned session and open with a 'What you did instead' entry. Missed pack marches hold you on the ladder until you complete one." }));
+    h("p", { class: "small", text: "Leave, courses, anything that takes you off the program. Those days keep the planned session and open with a 'What you did instead' entry. Missed pack marches, runs and swims hold you on their ladders until you complete one." }));
   const list = (S.away || []).slice().sort((a, b) => a.from < b.from ? -1 : 1);
   list.forEach(a => box.append(h("div", { class: "awrow" }, h("div", null, h("b", { text: a.label || "Away" }), h("div", { class: "small", text: fmt(a.from) + " to " + fmt(a.to) })),
     readOnly ? null : h("button", { type: "button", class: "mini-btn del", onclick: () => { S.away = (S.away || []).filter(x => x !== a); queueSettings(); render(); } }, "Remove"))));
@@ -2168,7 +2192,7 @@ function viewCycle(v) {
   for (let d = 0; d < 10; d++) {
     const sl = resolve(inst, d), s = sl.s, rest = s.kind === "rest", done = slotDone(sl), f = famOf(s);
     const sd = LOGS[sl.key] && LOGS[sl.key].sub, aw = awayOf(sl.date);
-    const mv = (aw ? "<b>Away" + (aw.label ? " (" + esc(aw.label) + ")" : "") + ".</b> " : "") + (sd ? "<b>" + (sd.type === "Rest / recovery" ? "Rested" + (sd.notes ? ": " + esc(sd.notes.length > 40 ? sd.notes.slice(0, 40) + "…" : sd.notes) : "") : "Did instead: " + esc(sd.what || sd.type || "other")) + ".</b> " : "") + (sl.adj ? "<b>Adjusted to step " + (sl.pack.lvl + 1) + ".</b> " : "") + (sl.moved && sl.ov == null ? "<b>Moved from D" + (sl.t + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
+    const mv = (aw ? "<b>Away" + (aw.label ? " (" + esc(aw.label) + ")" : "") + ".</b> " : "") + (sd ? "<b>" + (sd.type === "Rest / recovery" ? "Rested" + (sd.notes ? ": " + esc(sd.notes.length > 40 ? sd.notes.slice(0, 40) + "…" : sd.notes) : "") : "Did instead: " + esc(sd.what || sd.type || "other")) + ".</b> " : "") + (sl.adj ? "<b>Adjusted to step " + (sl.lad.lvl + 1) + ".</b> " : "") + (sl.moved && sl.ov == null ? "<b>Moved from D" + (sl.t + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
     list.append(h("button", { type: "button", class: "drow" + (rest ? " rest" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, onclick: () => { ui.tab = "today"; ui.fromCycle = inst.iid; ui.sel = sl.date && isISO(S.a1Start) ? { date: sl.date } : { iid: inst.iid, d }; render(); window.scrollTo(0, 0); } },
       h("div", { class: "dn" }, "D" + (d + 1), h("small", { text: sl.date ? fmt(sl.date, { weekday: undefined }) : SHIFTS[d] })),
       h("div", null, h("div", { class: "tt", html: rest ? "Rest" : s.title }), h("div", { class: "pl", html: mv + (rest ? (s.src || "") : (sl.ov != null ? "Test week overlay" : renamePlan(s.plan) + (s.fin ? " · <b>+ " + esc(s.fin.title) + "</b>" : ""))) })),
@@ -2325,7 +2349,7 @@ function viewProgress(v) {
   SCHED.seq.forEach(inst => CYC[inst.tpl].days.forEach((s, d) => {
     if (s.kind !== "elc") return;
     const lg = LOGS[inst.iid + "_D" + (d + 1)]; if (!lg || !lg.v) return;
-    const t = parseTime(lg.v["f:First 5km split"]); if (t) split.push({ x: inst.iid, y: t, sub: txt(h("i", { html: s.title })) });
+    const t = parseTime(lg.v["f:First 5km split"]) || (/, 5km$/.test(lg.title || "") ? parseTime(lg.v["f:Total time"]) : 0); if (t) split.push({ x: inst.iid, y: t, sub: lg.title || txt(h("i", { html: s.title })) });
   }));
   box.append(split.length ? lineChart(split, { title: "Pack march: first 5km", sub: "From each march log. Test standard: under 40:00, walking.", yfmt: fmtMin, ref: 40, refLabel: "40:00 standard" })
     : emptyChart("Pack march: first 5km", "Log the first 5km split on any pack march (A2 onward) and the trend shows here."));
@@ -2366,7 +2390,7 @@ function viewProgress(v) {
   const pk = logsSorted().filter(x => x.kind === "elc" && x.v && (x.v["f:Distance"] || x.v["f:Total time"] || x.v["f:First 5km split"])).map(x => {
     const tp = CYC[x.tpl] && CYC[x.tpl].days[(x.day || 1) - 1], kg = /(\d+)kg/.exec(x.title || "") || (tp && /(\d+)kg/.exec(tp.dress || "")), km = num(x.v["f:Distance"]), tm = parseTime(x.v["f:Total time"]);
     const pace = x.v["f:Avg pace / km"] || (km && tm ? fmtMin(tm / km) + " /km" : "");
-    return [fmt(x.date, { weekday: undefined }) + " · " + x.iid, kg ? kg[1] + "kg" : "·", km != null ? km + "km" : (x.v["f:Distance"] || "·"), x.v["f:Total time"] || "·", x.v["f:First 5km split"] || "·", pace || "·"];
+    return [fmt(x.date, { weekday: undefined }) + " · " + x.iid, kg ? kg[1] + "kg" : "·", km != null ? km + "km" : (x.v["f:Distance"] || "·"), x.v["f:Total time"] || "·", x.v["f:First 5km split"] || (/, 5km$/.test(x.title || "") && x.v["f:Total time"]) || "·", pace || "·"];
   });
   box.append(pk.length ? h("div", { class: "card stack" }, h("h2", { text: "Pack marches" }), h("div", { class: "small", text: "Load from the session, the rest from your log" }),
     h("div", { class: "tw" }, h("table", { class: "bm" }, h("tr", null, ["March", "Load", "Dist", "Time", "First 5km", "Pace"].map(t => h("th", { text: t }))), pk.map(r => h("tr", null, r.map(c => h("td", { text: c })))))))
