@@ -721,6 +721,25 @@ html[data-look="tac"] .hero.fxdone .fstamp{animation:fxStamp .38s cubic-bezier(.
 .sc .mk.fx{animation:fxPop .36s}
 .strip .here{transition:transform .28s cubic-bezier(.3,1.2,.5,1)}
 html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
+/* weighted vest (v26) */
+.vst{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);font-weight:700;font-size:15px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vst.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.vst.fx{animation:fxPop .3s cubic-bezier(.3,.7,.4,1)}
+html[data-look="tac"] .vst{border-radius:0;border-color:transparent;background:var(--surface2);clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px))}
+html[data-look="tac"] .vst.on{background:var(--ink)}
+.exr{display:grid;justify-items:end;gap:4px;flex:none}
+.vline{margin:6px 0 0!important;font-size:13px;color:var(--muted)}
+.vline .lnk,.exf .lnk{min-height:32px;font-size:13px}
+.disc.vw::after{content:"V";position:absolute;left:0;right:0;bottom:4px;font:800 10px/1 var(--body);opacity:.9}
+.disc.vw{padding-bottom:9px!important}
+.vsets{display:flex;flex-wrap:wrap;gap:8px}
+.vs1{width:46px;height:46px;border:1.5px solid var(--line);border-radius:7px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}
+.vs1[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.wts .vrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px}
+.wts .vrow .vline{margin:0!important}
+.wts .wtr.vonly{grid-template-columns:minmax(0,1fr) auto}
+.vwt{display:block}
+table.bm td>div+div{margin-top:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -1245,7 +1264,7 @@ function hydrate(root, slot, scope, pre) {
   // log grids
   $$("table.lg", root).forEach((t, ti) => {
     const trs = $$("tr", t), head = Array.from(trs[0].children).map(x => txt(x));
-    if (!pre && head.length > 2 && head.slice(1).every(x => /^\d+$/.test(x)) && trs.slice(1).some(tr => /push|heave|pull|chin/i.test(txt(tr.children[0])))) { t.replaceWith(repGrid(slot, t, pre, ti, (l, p, n) => { (slot.reps = slot.reps || []).push([l, p, n]); })); return; }
+    if (!pre && head.length > 2 && head.slice(1).every(x => /^(set )?\d+$/i.test(x)) && trs.slice(1).some(tr => /push|heave|pull|chin/i.test(txt(tr.children[0])))) { t.replaceWith(repGrid(slot, t, pre, ti, (l, p, n) => { (slot.reps = slot.reps || []).push([l, p, n]); })); return; }
     if (!pre && /^(rep|fast rep)$/i.test(head[0]) && head.indexOf("Time") > 0 && head.every((x, i) => !i || x === "Time" || x === "Notes")) { t.replaceWith(repTimes(slot, t, pre, ti)); return; }
     const out = h("div", { class: "lgt" });
     trs.slice(1).forEach(tr => {
@@ -1985,34 +2004,41 @@ const labelReps = l => { const m = /\((\d+)\)/.exec(l || ""); return m ? +m[1] :
 const sumA = a => a.reduce((x, y) => x + y, 0), avgA = a => a.length ? sumA(a) / a.length : 0;
 // sets of push-ups or heaves logged on a push-up and heave day: [{label, tg, r}]
 function phRows(x) {
-  const by = {}; Object.keys(x.v || {}).forEach(k => { const m = /^lg\d+:(.+):(\d+)$/.exec(k), r = m && num(x.v[k]); if (m && r != null) { (by[m[1]] = by[m[1]] || [])[+m[2] - 1] = r; } });
-  return Object.keys(by).map(l => ({ label: l, r: by[l].filter(y => y != null), tg: num((x.v || {})["tg:" + l]) }));
+  const v = x.v || {}, by = {}, out = []; Object.keys(v).forEach(k => { const m = /^lg\d+:(.+):(\d+)$/.exec(k), r = m && num(v[k]); if (m && r != null) { (by[m[1]] = by[m[1]] || [])[+m[2] - 1] = r; } });
+  Object.keys(by).forEach(l => { const own = repEx(l).vr, g = {}; by[l].forEach((r, i) => { if (r != null) { const vr = own || vrAt(v, l, i + 1); (g[vr] = g[vr] || []).push(r); } }); Object.keys(g).forEach(vr => out.push({ label: l, vr, r: g[vr], tg: num(v[(own || !vr ? "tg:" : "tgv:") + l]) })); });
+  return out;
 }
-function repPlan(slot, label, n) {
-  const e = repEx(label), prog = labelReps(label), H = [];
-  logsSorted().forEach(x => { if (x.key === slot.key || x.kind !== "ph" || (slot.date && x.date >= slot.date)) return; phRows(x).forEach(p => { const q = repEx(p.label); if (q.fam === e.fam && q.vr === e.vr && p.r.length) H.push({ date: x.date, r: p.r, tg: p.tg || labelReps(p.label), own: !!p.tg }); }); });
-  const h = H[H.length - 1]; if (!h || !prog || S.auto === false) return { t: prog, prog, last: h || null, why: "" };
+function repPlan(slot, label, n, vr) {
+  const e = repEx(label), prog = labelReps(label), all = []; vr = e.vr || vr || "";
+  logsSorted().forEach(x => { if (x.key === slot.key || x.kind !== "ph" || (slot.date && x.date >= slot.date)) return; phRows(x).forEach(p => { if (repEx(p.label).fam === e.fam && p.r.length) all.push({ date: x.date, r: p.r, tg: p.tg || labelReps(p.label), own: !!p.tg, vr: p.vr }); }); });
+  let H = all.filter(q => q.vr === vr), from = "own", say = "";
+  if (!H.length && vr && !e.vr) { // new to this vest weight: the nearest vest, else bodyweight
+    const vs = all.filter(q => parseFloat(q.vr) > 0), near = vs.reduce((a, q) => !a || Math.abs(parseFloat(q.vr) - parseFloat(vr)) <= Math.abs(parseFloat(a) - parseFloat(vr)) ? q.vr : a, "");
+    if (near) { H = vs.filter(q => q.vr === near); from = "near"; say = "No sets at " + vr.replace("kg", " kg") + " yet, so this is what you held at " + near.replace("kg", " kg") + "."; } else { H = all.filter(q => !q.vr); from = "bw"; say = VEST1; }
+  }
+  const h = H[H.length - 1]; if (!h || !prog || S.auto === false) return { t: prog, prog, last: from === "bw" ? null : h || null, why: "", from };
   const hit = q => q.tg && q.r.every(y => y >= q.tg), base = q => hit(q) ? avgA(q.r) : n > q.r.length ? sumA(q.r) / n : avgA(q.r.slice(0, n));
   const recent = H.filter(q => dnum(h.date) - dnum(q.date) <= 45), top = recent.reduce((a, q) => base(q) >= base(a) ? q : a, h), b = base(top), grow = h.own && !hit(h) ? 1 : 1.1;
   let t = Math.round(b * grow); if (hit(h)) t = Math.max(t, Math.floor(avgA(h.r)) + 1);
   t = Math.max(1, Math.min(prog, t));
+  if (say) return { t: Math.max(1, Math.min(prog, Math.round(b))), prog, last: from === "bw" ? null : h, why: say, from };
   const got = q => sumA(q.r) + " over " + q.r.length + " sets on " + fmt(q.date, { weekday: undefined }), len = top.r.length;
-  return { t, prog, last: h, why: t >= prog ? "" : grow === 1 ? "What you held: " + got(top) + "." : n > len ? "You did " + got(top) + ". This adds about 10%, spread over " + n + " sets."
+  return { t, prog, last: h, from, why: t >= prog ? "" : grow === 1 ? "What you held: " + got(top) + "." : n > len ? "You did " + got(top) + ". This adds about 10%, spread over " + n + " sets."
     : "You averaged " + Math.round(hit(top) ? avgA(top.r) : avgA(top.r.slice(0, n))) + (hit(top) || n === len ? " a set" : " over your first " + n + " sets") + " on " + fmt(top.date, { weekday: undefined }) + ". This adds about 10%." };
 }
 // extra push-up sets on Strength 2: 60% of your best bodyweight set to start, then up about 10% each time you make all five
-function extraPush(slot, sets) {
-  const L = logsSorted().filter(x => x.key !== slot.key && (!slot.date || x.date < slot.date)), key = "str:Push-ups:";
-  const h = L.filter(x => setsOf(x, "Push-ups").length).pop();
+function extraPush(slot, sets, vr) {
+  vr = vr || ""; const L = logsSorted().filter(x => x.key !== slot.key && (!slot.date || x.date < slot.date)), id = "str:Push-ups", key = id + ":";
+  const got = x => { const v = x.v || {}, a = []; for (let i = 1; i <= 10; i++) { const r = num(v[key + "s" + i]); if (r > 0 && vrAt(v, id, i) === vr) a.push(r); } return a; }, h = L.filter(x => got(x).length).pop();
   if (h) {
-    const r = setsOf(h, "Push-ups"), tg = num(h.v[key + "tg"]) || 12, made = r.length >= sets && r.every(y => y >= tg), on = fmt(h.date, { weekday: undefined });
+    const r = got(h), tg = num(h.v[key + (vr ? "tgv" : "tg")]) || 12, made = r.length >= sets && r.every(y => y >= tg), on = fmt(h.date, { weekday: undefined });
     const t = made ? Math.max(tg + 1, Math.round(tg * 1.1)) : Math.max(3, Math.round(avgA(r)));
     return { reps: t, why: made ? "Up from " + tg + ": all " + sets + " sets made on " + on + "." : "What you averaged on " + on + ": " + r.join(", ") + "." };
   }
-  let best = 0, on = "";
-  L.forEach(x => { phRows(x).forEach(p => { const q = repEx(p.label); if (q.fam === "push" && !q.vr) p.r.forEach(y => { if (y > best) { best = y; on = x.date; } }); });
-    Object.keys(x.v || {}).forEach(k => { if (/^fin:lg\d+:Round \d+:Push-ups$/.test(k) && num(x.v[k]) > best) { best = num(x.v[k]); on = x.date; } }); });
-  return best ? { reps: Math.max(3, Math.round(best * 0.6)), why: "60% of your best set, " + best + " on " + fmt(on, { weekday: undefined }) + "." } : { reps: 12, why: "No push-up sets logged yet: start at 12 and change it if that's off." };
+  let best = 0, on = ""; L.forEach(x => repSets(x).forEach(q => { if (q.f === "push" && q.vr === vr && q.r > best) { best = q.r; on = x.date; } }));
+  if (best) return { reps: Math.max(3, Math.round(best * 0.6)), why: "60% of your best set" + (vr ? " in the vest" : "") + ", " + best + " on " + fmt(on, { weekday: undefined }) + "." };
+  if (vr) return { reps: extraPush(slot, sets, "").reps, why: VEST1 };
+  return { reps: 12, why: "No push-up sets logged yet: start at 12 and change it if that's off." };
 }
 // circuits: rows with a plain rep count. Returns the reps to aim for each round
 const plainReps = r => /^\d+$/.test(String(r || "").trim()) && +r >= 5 ? +r : null;
@@ -2025,24 +2051,88 @@ function circRows(html) {
   });
   return out;
 }
-function circPlan(slot, name, prog, rounds, fixed) {
+function circPlan(slot, name, prog, rounds, fixed, vr) {
+  vr = vr || "";
   const e = repEx(name), L = logsSorted().filter(x => x.key !== slot.key && x.kind !== "ph" && (!slot.date || x.date < slot.date) && dnum(slot.date || todayISO()) - dnum(x.date) <= 75).reverse();
   if (fixed || S.auto === false || !rounds) return { t: prog, prog, why: "" };
   const up = v => Math.min(prog, Math.max(Math.floor(v) + 1, Math.round(v * 1.1)));
   for (const x of L) {
-    const k = Object.keys(x.v || {}).find(q => /^(fin:)?rp:/.test(q) && num(x.v[q]) && repEx(q.replace(/^(fin:)?rp:/, "")).fam === e.fam);
-    if (k) { const v = num(x.v[k]), tg = num(x.v[k.replace("rp:", "rptg:")]), t = !tg || v >= tg ? up(v) : Math.min(prog, Math.round(v)); return { t, prog, why: t < prog ? "You held " + v + " a round on " + fmt(x.date, { weekday: undefined }) + "." : "" }; }
+    const k = Object.keys(x.v || {}).find(q => /^(fin:)?rp:/.test(q) && num(x.v[q]) && repEx(q.replace(/^(fin:)?rp:/, "")).fam === e.fam && vrAt(x.v, q.replace("rp:", "")) === vr);
+    if (k) { const v = num(x.v[k]), tg = num(x.v[k.replace("rp:", vr ? "rptgv:" : "rptg:")]), t = !tg || v >= tg ? up(v) : Math.min(prog, Math.round(v)); return { t, prog, why: t < prog ? "You held " + v + " a round on " + fmt(x.date, { weekday: undefined }) + "." : "" }; }
     // circuits logged before rep boxes: the reps in the session you marked done, when you had cut them down yourself
-    if (x.done && EDITS["d_" + x.key] && EDITS["d_" + x.key].tables) { const s = sessionOfLog(x), c = s ? circRows(s.body).find(q => repEx(q.name).fam === e.fam) : null; if (c) { const t = up(c.prog); return { t, prog, why: t < prog ? "You set " + c.prog + " a round on " + fmt(x.date, { weekday: undefined }) + "." : "" }; } }
+    if (!vr && x.done && EDITS["d_" + x.key] && EDITS["d_" + x.key].tables) { const s = sessionOfLog(x), c = s ? circRows(s.body).find(q => repEx(q.name).fam === e.fam) : null; if (c) { const t = up(c.prog); return { t, prog, why: t < prog ? "You set " + c.prog + " a round on " + fmt(x.date, { weekday: undefined }) + "." : "" }; } }
   }
   if (e.fam === "push" || e.fam === "pull") {
-    const p = repPlan(Object.assign({}, slot, { key: slot.key + "#c" }), (e.fam === "push" ? "Push-ups (" : "Heaves (") + prog + ")", rounds);
+    const p = repPlan(Object.assign({}, slot, { key: slot.key + "#c" }), (e.fam === "push" ? "Push-ups (" : "Heaves (") + prog + ")", rounds, vr);
+    if (vr && p.from !== "own" && p.from !== "near" || vr && !p.last) { const b = circPlan(slot, name, prog, rounds, fixed, ""); return { t: b.t, prog, why: VEST1 }; }
     if (p.last) return { t: p.t, prog, why: p.t < prog ? "From your push-up and heave days." : "" };
   }
   return { t: prog, prog, why: "" };
 }
 // weights in circuits and finishers: every round done under the program's load moves you one step towards it
 const loadMax = l => { const m = String(l || "").match(/\d+(?:\.\d+)?(?=\s*(?:kg|-))/g); return m ? Math.max.apply(null, m.map(Number).filter(x => x > 1)) : null; };
+
+/* ---------------- weighted vest on push-ups and pull-ups (user's call 23 Dec 2026) ---------------- */
+// logs: vest:<id> = kg worn, "" = none; vestx:<id>:<set> = that set only (kg, or "0" for none). id = the row, lift or exercise it belongs to.
+// Vest sets and bodyweight sets keep separate histories, targets and bests.
+const vestKg = () => { const x = num(S.vestKg); return x > 0 ? x : null; };
+const isVestEx = n => { const e = repEx(n); return (e.fam === "push" || e.fam === "pull") && !/vest|underwater/i.test(n); };
+const vestAt = (v, id, i) => { const x = i != null ? (v || {})["vestx:" + id + ":" + i] : null, y = num(x != null && x !== "" ? x : (v || {})["vest:" + id]); return y > 0 ? y : 0; };
+const vrAt = (v, id, i) => { const w = vestAt(v, id, i); return w ? kgT(w) + "kg" : ""; };
+const vrName = vr => !vr ? "bodyweight" : /^[\d.]+kg$/.test(vr) ? vr.replace("kg", " kg") + " vest" : vr;
+const VEST1 = "First sets in the vest, so this is your bodyweight number. Log what you hold and the target follows.";
+const logV = slot => (LOGS[slot.key] && LOGS[slot.key].v) || {};
+// the finisher's vest mark for push-ups or pull-ups, whatever the exercise is called there
+function finVr(v, fam) { const k = Object.keys(v || {}).find(q => /^vest:fin:/.test(q) && num(v[q]) > 0 && repEx(q.slice(9)).fam === fam); return k ? kgT(num(v[k])) + "kg" : ""; }
+// every push-up and pull-up set in a log: [{f: push|pull, r, vr}]
+function repSets(x) {
+  const v = x.v || {}, out = [], add = (f, r, vr) => { if ((f === "push" || f === "pull") && r > 0) out.push({ f, r, vr }); };
+  phRows(x).forEach(p => p.r.forEach(r => add(repEx(p.label).fam, r, p.vr)));
+  Object.keys(v).forEach(k => {
+    let m = /^((?:fin:)?str:(.+)):s(\d+)$/.exec(k); if (m) { const kg = num(v[m[1] + ":kg"]); return add(repEx(m[2]).fam, num(v[k]), kg > 0 ? kgT(kg) + "kg added" : vrAt(v, m[1], +m[3])); }
+    m = /^((?:fin:)?)rp:(.+)$/.exec(k); if (m) return add(repEx(m[2]).fam, num(v[k]), vrAt(v, m[1] + m[2]));
+    m = /^fin:lg\d+:Round \d+:(Push-ups|Pull-ups)$/.exec(k); if (m) add(repEx(m[1]).fam, num(v[k]), finVr(v, repEx(m[1]).fam));
+  });
+  subEx(x).forEach(e => (e.r || []).forEach(r => add(repEx(canonEx(e.n)).fam, num(r), num(e.vest) > 0 ? kgT(num(e.vest)) + "kg" : num(e.kg) > 0 ? kgT(num(e.kg)) + "kg added" : "")));
+  return out;
+}
+// change it for an exercise. Part way through, the sets already logged keep what they had
+function setVest(slot, id, kg, n, get) {
+  const v = logV(slot), was = []; for (let i = 0; i < (n || 0); i++) was.push(get(i) != null ? vestAt(v, id, i + 1) : null);
+  const got = was.filter(x => x != null).length, part = got > 0 && got < n; for (let i = 0; i < (n || 0); i++) { const x = part && was[i] != null && was[i] !== (kg || 0) ? String(was[i]) : ""; if ((v["vestx:" + id + ":" + (i + 1)] || "") !== x) setVal(slot, "vestx:" + id + ":" + (i + 1), x); }
+  setVal(slot, "vest:" + id, kg ? kgT(kg) : "");
+}
+const vestIcon = () => svgEl("svg", { viewBox: "0 0 24 24", width: 20, height: 20, "aria-hidden": "true" }, [svgEl("path", { d: "M7 3v3.5C7 9 5.5 10 4 10.5V20h16v-9.500C18.500 10 17 9 17 6.500V3h-2.600c0 2-1 3.200-2.400 3.200S9.600 5 9.600 3z", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linejoin": "round" }), svgEl("path", { d: "M4 14h16M12 10.500V20", stroke: "currentColor", "stroke-width": 2 })]);
+function vestButton(label, kg, mixed, id, act) {
+  const on = kg > 0 || mixed, b = h("button", { type: "button", class: "vst" + (on ? " on" : ""), "aria-pressed": String(kg > 0), "data-vk": id, "aria-label": label + ": weighted vest " + (kg > 0 ? kgT(kg) + " kg, on" : mixed ? "on for some sets" : "off") }, vestIcon(), h("span", { text: kg > 0 ? kgT(kg) + " kg" : mixed ? "Part" : "Vest" }));
+  b.addEventListener("click", () => { if (!readOnly) act(!(kg > 0)); }); return b;
+}
+const vestDone = id => { render(); const b = $$("#view .vst").find(x => x.dataset.vk === id); if (b) { b.focus({ preventScroll: true }); FX.replay(b, "fx", 320); } };
+// one weight for the vest, kept in Setup and used for the next session
+function vestSheet(label, now, put, end) {
+  let kg = now || vestKg() || null;
+  openSheet("Weighted vest", [h("p", { class: "small", text: label + ". The app remembers this weight for next time." }), stepper(kg, 1, { label: "Vest weight in kg", on: x => { kg = x > 0 ? x : null; } })], () => { if (kg) { S.vestKg = kgT(kg); queueSettings(); put(kg); } end(); });
+  const i = $("#sheet input"); if (i && kg == null) i.focus();
+}
+// button and the line under the header, for one exercise in a log. o: {n sets, get(i)}
+function vestFor(slot, id, label, o) {
+  o = o || {}; const v = logV(slot), kg = vestAt(v, id), n = o.n || 0, get = o.get || (() => null), own = []; for (let i = 1; i <= n; i++) own.push(vestAt(v, id, i));
+  const mixed = own.some(x => x !== kg), act = on => { if (!on) { setVest(slot, id, 0, n, get); return vestDone(id); } const w = vestKg(); if (w) { setVest(slot, id, w, n, get); return vestDone(id); } vestSheet(label, null, x => setVest(slot, id, x, n, get), () => vestDone(id)); };
+  const btn = vestButton(label, kg, mixed && own.some(x => x > 0), id, act), line = h("p", { class: "vline" });
+  if (mixed) {
+    const s = own.map((x, i) => x > 0 ? i + 1 : 0).filter(Boolean), run = s.length && s[s.length - 1] - s[0] === s.length - 1;
+    line.append(s.length === 1 ? "Vest on set " + s[0] + " only. " : "Vest on sets " + (run ? s[0] + " to " + s[s.length - 1] : s.join(", ")) + ". ", h("button", { type: "button", class: "lnk", onclick: () => { if (readOnly) return; const w = kg || 0; for (let i = 1; i <= n; i++) if (v["vestx:" + id + ":" + i]) setVal(slot, "vestx:" + id + ":" + i, ""); setVal(slot, "vest:" + id, w ? kgT(w) : ""); vestDone(id); } }, kg ? "Vest on every set" : "No vest on any set"));
+  } else if (kg) line.append((o.note || "In the vest.") + " ", h("button", { type: "button", class: "lnk", onclick: () => { if (!readOnly) vestSheet(label, kg, x => setVal(slot, "vest:" + id, kgT(x)), () => vestDone(id)); } }, "Change its weight"));
+  else line.classList.add("hidden");
+  return { btn, line, kg, vr: kg ? kgT(kg) + "kg" : "", mixed };
+}
+// push-ups and pull-ups a session names without a rep box of their own
+function vestNames(html, logHtml) {
+  const out = [], add = n => { n = String(n || "").replace(/\s+\d+\s*\(.*$/, "").trim(); if (n && isVestEx(n) && out.indexOf(n) < 0) out.push(n); };
+  edEls(frag(html || ""), "rxt").forEach(t => $$("tr", t).slice(1).forEach(tr => { if (tr.children[0]) add(cellText(tr.children[0])); }));
+  $$("table.lg tr", frag(logHtml || "")).forEach(tr => { const c = tr.children[0]; if (c && c.tagName === "TD" && !/vest/i.test(txt(c))) add(txt(c)); });
+  return out;
+}
 
 /* ---------------- sheets, tap circles and the strength sheet (user's call 22 Dec 2026) ---------------- */
 let sheetBack = null, sheetEnd = null;
@@ -2070,8 +2160,8 @@ function discRow(o) {
     const b = h("button", { type: "button", class: "disc" }); let held = 0, tm = 0;
     const show = () => {
       const v = o.get(i), t = o.target(i), done = v != null;
-      b.className = "disc" + (done ? (t && !o.max && v < t ? " miss" : " ok") : ""); b.textContent = done ? String(v) : t ? String(t) : o.max ? "max" : "·";
-      b.setAttribute("aria-label", o.name + ", set " + (i + 1) + ": " + (done ? v + " reps" + (t ? " of " + t : "") : "not logged" + (t ? ", aim for " + t : ""))); b.setAttribute("aria-pressed", String(done));
+      const vw = o.vest ? o.vest(i) : 0; b.className = "disc" + (vw ? " vw" : "") + (done ? (t && !o.max && v < t ? " miss" : " ok") : ""); b.textContent = done ? String(v) : t ? String(t) : o.max ? "max" : "·";
+      b.setAttribute("aria-label", o.name + ", set " + (i + 1) + ": " + (done ? v + " reps" + (t ? " of " + t : "") : "not logged" + (t ? ", aim for " + t : "")) + (vw ? ", in the vest" : "")); b.setAttribute("aria-pressed", String(done));
     };
     const type = () => { let v = o.get(i) != null ? o.get(i) : o.target(i);
       openSheet(o.name + ", set " + (i + 1), [stepper(v, 1, { int: true, label: "Reps", on: x => { v = x; } }), h("button", { type: "button", class: "btn ghost", onclick: () => { v = null; o.set(i, null); show(); sheetEnd = null; closeSheet(); } }, "Clear this set")], () => { if (v !== o.get(i)) { o.set(i, v); show(); } }); const x = $("#sheet input"); if (x) { x.focus(); x.select(); } };
@@ -2091,7 +2181,12 @@ function discRow(o) {
   return row;
 }
 // all sets of one exercise in a sheet, for typing
-const typeSets = (o, row) => openSheet(o.name, [setBoxes(o, row)]);
+const typeSets = (o, row) => openSheet(o.name, [setBoxes(o, row), o.vset ? vestSets(o, row) : null].filter(Boolean), o.vset ? () => render() : null);
+function vestSets(o, row) {
+  const box = h("div", { class: "vsets", role: "group", "aria-label": "Vest on each set" }), all = [];
+  for (let i = 0; i < o.n; i++) { const b = h("button", { type: "button", class: "vs1" }), show = () => { const w = o.vest(i); b.setAttribute("aria-pressed", String(w > 0)); b.setAttribute("aria-label", "Vest on set " + (i + 1)); b.textContent = String(i + 1); }; b.addEventListener("click", () => { if (!(o.vest(i) > 0) && !vestKg()) return vestSheet(o.name, null, x => o.vset(i, x), () => render()); o.vset(i, o.vest(i) > 0 ? 0 : vestKg()); show(); row.paint(); }); show(); all.push(b); box.append(b); }
+  return h("div", { class: "stack" }, h("p", { class: "small", text: "Tap the sets you wore the vest on." }), box);
+}
 function setBoxes(o, row) {
   return h("div", { class: "sets" }, Array.from({ length: o.n }, (_, i) => { const x = h("input", { class: "in", inputmode: "numeric", autocomplete: "off", value: o.get(i) == null ? "" : o.get(i), placeholder: o.target(i) || "reps", "aria-label": "Set " + (i + 1) + " reps" }); x.addEventListener("change", () => { const v = num(x.value); o.set(i, v); row.paint(); }); return h("label", { class: "f" }, "Set " + (i + 1), x); }));
 }
@@ -2125,27 +2220,30 @@ const pairRest = (a, b) => Math.max(20, Math.round(Math.max(restSec(a.rest), res
 function strCard(slot, pre, r, mate) {
   const n = r.name, K = q => pre + "str:" + n + ":" + q, val = q => { const d = LOGS[slot.key]; return d && d.v ? d.v[K(q)] : undefined; };
   const jump = /jump/i.test(n), body = /^push-?ups?$/i.test(n) || /body\s?weight/i.test(r.load) && !kin(n).some(k => liftHist(slot, k).length);
-  const plan = jump ? { reps: r.rx.reps, why: "" } : n === "Push-ups" ? extraPush(slot, r.n) : body ? { reps: r.rx.reps, why: "" } : planLift(slot, n, r.scheme, r.load);
-  const savedTg = num(val("tg")); if (savedTg) plan.reps = savedTg;
+  const vid = pre + "str:" + n, vs = isVestEx(n) ? vestFor(slot, vid, nm(n), { n: r.n, get: i => num(val("s" + (i + 1))), note: body ? "" : "In the vest. The kg is everything you added, vest included." }) : null, tgk = body && vs && vs.vr ? "tgv" : "tg";
+  const plan = jump ? { reps: r.rx.reps, why: "" } : n === "Push-ups" ? extraPush(slot, r.n, vs ? vs.vr : "") : body ? { reps: r.rx.reps, why: "" } : planLift(slot, n, r.scheme, r.load);
+  const savedTg = num(val(tgk)); if (savedTg) plan.reps = savedTg;
+  const tgAt = i => { if (!body || !vs || !vs.mixed) return plan.reps; const w = vestAt(logV(slot), vid, i + 1); return !!w === !!vs.kg ? plan.reps : num(val(w ? "tgv" : "tg")) || plan.reps; };
   const card = h("div", { class: "ex" }), why = h("p", { class: "why" + (plan.dir ? " " + plan.dir : "") });
   let kg = num(val("kg")), auto = kg == null && plan.kg != null; if (auto) kg = plan.kg;
-  const commit = () => { if (readOnly) return; if (!jump && !body && kg != null && num(val("kg")) !== kg) setVal(slot, K("kg"), String(kg)); if (!val("rx")) setVal(slot, K("rx"), r.scheme + "|" + r.load); if (plan.reps && !num(val("tg"))) setVal(slot, K("tg"), String(plan.reps)); if (auto) { auto = false; delete wb.dataset.carry; } };
+  const commit = () => { if (readOnly) return; if (!jump && !body && kg != null && num(val("kg")) !== kg) setVal(slot, K("kg"), String(kg)); if (!val("rx")) setVal(slot, K("rx"), r.scheme + "|" + r.load); if (plan.reps && !num(val(tgk))) setVal(slot, K(tgk), String(plan.reps)); if (auto) { auto = false; delete wb.dataset.carry; } };
   const wb = h("button", { type: "button", class: "wtb" }); wb._commit = commit; if (auto) wb.dataset.carry = "1";
   const plates = h("span", { class: "plt" }), est = rmLine(slot, pre, r, () => kg);
   let shown = null;
   const paintW = () => { const was = shown; shown = kg; setTimeout(() => FX.roll($("b", wb), was, kg), 0); wb.innerHTML = ""; wb.append(kg == null ? h("b", { text: "Set kg" }) : h("b", { text: kgT(kg) }), kg == null ? "" : h("small", { text: "kg" })); wb.setAttribute("aria-label", nm(n) + " weight: " + (kg == null ? "not set" : kgT(kg) + " kg") + ". Change it"); plates.textContent = kg && isBarbell(n) ? platesText(kg).replace(/ Bar .*$/, "") : ""; };
-  const D = { name: nm(n), n: r.n, get: i => { const v = num(val("s" + (i + 1))); return v; }, target: () => plan.reps, set: (i, v) => {
+  const D = { name: nm(n), n: r.n, get: i => { const v = num(val("s" + (i + 1))); return v; }, target: tgAt, vest: vs ? i => vestAt(logV(slot), vid, i + 1) : null, vset: vs ? (i, kg) => setVal(slot, "vestx:" + vid + ":" + (i + 1), kg ? kgT(kg) : "0") : null, set: (i, v) => {
     if (v != null && v > 0) commit(); setVal(slot, K("s" + (i + 1)), v == null ? "" : String(v)); est.go(true); paintY();
     const rs = mate && !mateDone(slot, pre, mate) ? pairRest(r, mate) : restSec(r.rest); if (v > 0 && rs && S.restAuto !== false && slot.date === todayISO()) startTimer(rs, mate && !mateDone(slot, pre, mate) ? "Then " + nm(mate.name) : nm(n)); } };
   const discs = discRow(D), rs0 = mate ? pairRest(r, mate) : restSec(r.rest);
   const aim = plan.reps && plan.reps !== r.rx.reps ? r.n + " x " + plan.reps + " today" : "";
   card.append(h("div", { class: "exh2" }, h("div", null, h("b", { text: nm(n) }), nm(n) !== n ? h("span", { class: "was", text: "was " + n }) : null, r.sub ? h("span", { class: "sb", text: r.sub }) : null,
-    h("span", { class: "s", text: [aim || r.scheme.replace("x", "×"), aim ? "program " + r.scheme : "", /^-?$/.test(r.load) ? "" : r.load].filter(Boolean).join(", ") })), jump || body ? null : wb));
+    h("span", { class: "s", text: [aim || r.scheme.replace("x", "×"), aim ? "program " + r.scheme : "", /^-?$/.test(r.load) || (body && vs && vs.kg) ? "" : r.load].filter(Boolean).join(", ") })), jump ? null : body ? (vs ? vs.btn : null) : wb));
+  if (vs) card.append(vs.line);
   // before the first set: why this weight. Once every set is in: what it does to the next session
   const reps = () => setsOf({ v: Object.keys((LOGS[slot.key] && LOGS[slot.key].v) || {}).reduce((o, k) => { if (k.indexOf(pre) === 0) o[k.slice(pre.length)] = LOGS[slot.key].v[k]; return o; }, {}) }, n);
   const paintY = () => {
-    const a = reps(), tg = num(val("tg")) || plan.reps; let t = "", c = "";
-    if (a.length >= r.n && tg) { const ok = a.every(x => x >= tg), free = S.auto === false || r.rx.power || jump || UNLOAD.indexOf(slot.inst && slot.inst.tpl) >= 0 || slot.ov != null; c = ok ? "up" : ""; t = free ? "" : body ? (ok ? "Every set made. More reps next time." : "Next time starts from what you held.") : ok ? (maxOf(n) && kg >= maxOf(n) ? "Every set made. More reps next time." : "Every set made. Up " + kgT(stepOf(n)) + " kg next time.") : "Short of " + tg + " on " + a.filter(x => x < tg).length + " of " + a.length + ". Same weight next time."; }
+    const a = reps(), tg = num(val(tgk)) || plan.reps; let t = "", c = "";
+    if (a.length >= r.n && tg) { const ok = body ? Array.from({ length: r.n }, (_, i) => (num(val("s" + (i + 1))) || 0) >= tgAt(i)).every(Boolean) : a.every(x => x >= tg), free = S.auto === false || r.rx.power || jump || UNLOAD.indexOf(slot.inst && slot.inst.tpl) >= 0 || slot.ov != null; c = ok ? "up" : ""; t = free ? "" : body ? (ok ? "Every set made. More reps next time." : "Next time starts from what you held.") : ok ? (maxOf(n) && kg >= maxOf(n) ? "Every set made. More reps next time." : "Every set made. Up " + kgT(stepOf(n)) + " kg next time.") : "Short of " + tg + " on " + a.filter(x => x < tg).length + " of " + a.length + ". Same weight next time."; }
     else if (!a.length || a.length < r.n) { t = kg != null && plan.kg != null && kg !== plan.kg && !a.length ? "You set " + kgT(kg) + " kg. Your log suggests " + kgT(plan.kg) + " kg." : a.length ? "" : plan.why || ""; c = plan.dir || ""; }
     why.className = "why " + c; why.textContent = t; why.classList.toggle("hidden", !t);
   };
@@ -2154,7 +2252,7 @@ function strCard(slot, pre, r, mate) {
   if (rs0) line.append(h("button", { type: "button", class: "mini-btn rst", "aria-label": "Rest " + fmtMin(rs0 / 60) + " for " + nm(n), onclick: () => startTimer(rs0, nm(n)) }, "Rest " + fmtMin(rs0 / 60)));
   if (jump || body) (jump ? foot : line).append(h("button", { type: "button", class: "mini-btn rst", onclick: () => { if (!readOnly) typeSets(D, discs); } }, "Type reps"));
   if (jump) { const kc = K("cm"), x = h("input", { class: "in cm", inputmode: "decimal", autocomplete: "off", value: val("cm") == null ? "" : val("cm"), placeholder: "Best cm", "aria-label": nm(n) + " best distance in cm" }); x.addEventListener("input", () => setVal(slot, kc, x.value)); foot.append(x); }
-  if (!jump && !body) foot.append(plates, est);
+  if (!jump && !body) foot.append(vs ? vs.btn : "", plates, est);
   card.append(foot);
   wb.addEventListener("click", () => { if (!readOnly) weightSheet(slot, r, plan, () => kg, x => { kg = x; auto = false; delete wb.dataset.carry; setVal(slot, K("kg"), x == null ? "" : String(x)); if (x != null) { setVal(slot, K("rx"), r.scheme + "|" + r.load); if (plan.reps) setVal(slot, K("tg"), String(plan.reps)); } paintW(); est.go(true); paintY(); }, D, discs); });
   paintW(); est.go(false); paintY();
@@ -2207,11 +2305,13 @@ function repGrid(slot, t, pre, ti, onPlan) {
   const trs = $$("tr", t), head = Array.from(trs[0].children).map(x => txt(x)), n = head.length - 1, out = h("div", { class: "stack" });
   trs.slice(1).forEach(tr => {
     const label = txt(tr.children[0]), key = i => pre + "lg" + ti + ":" + label + ":" + (i + 1), val = k => { const d = LOGS[slot.key]; return d && d.v ? d.v[k] : undefined; };
-    const p = repPlan(slot, label, n), st = num(val("tg:" + label)); if (st) p.t = st; const amrap = !p.prog; onPlan(label, p, n);
+    const own = repEx(label).vr, can = isVestEx(label) && !own, get = i => num(val(key(i))), vs = can ? vestFor(slot, label, label.replace(/\s*\(\d+\)$/, ""), { n, get }) : null, wAt = i => can ? vestAt(logV(slot), label, i + 1) : 0, vrI = i => { const w = wAt(i); return w ? kgT(w) + "kg" : ""; };
+    const tk = vr => (vr && can ? "tgv:" : "tg:") + label, PL = {}, plan = vr => { if (!PL[vr]) { const q = repPlan(slot, label, n, vr), st = num(val(tk(vr))); if (st) q.t = st; PL[vr] = q; } return PL[vr]; }, p = plan(vs ? vs.vr : ""), amrap = !p.prog; onPlan(label, p, n);
     const tot = h("b", { class: "tot" }), paint = () => { let s = 0, c = 0; for (let i = 0; i < n; i++) { const v = num(val(key(i))); if (v != null) { s += v; c++; } } tot.textContent = c ? s + " total" : ""; };
-    const D = { name: label.replace(/\s*\(\d+\)$/, ""), n, max: amrap, get: i => num(val(key(i))), target: i => amrap ? (p.last && p.last.r[i]) || null : p.t, set: (i, v) => { if (!amrap && p.t && !num(val("tg:" + label))) setVal(slot, "tg:" + label, String(p.t)); setVal(slot, key(i), v == null ? "" : String(v)); paint(); } };
+    const D = { name: label.replace(/\s*\(\d+\)$/, ""), n, max: amrap, get, vest: can ? wAt : null, vset: can ? (i, kg) => setVal(slot, "vestx:" + label + ":" + (i + 1), kg ? kgT(kg) : "0") : null, target: i => { const q = plan(vrI(i)); return amrap ? (q.last && q.last.r[i]) || null : q.t; }, set: (i, v) => { const vr = vrI(i), q = plan(vr); if (!amrap && q.t && !num(val(tk(vr)))) setVal(slot, tk(vr), String(q.t)); setVal(slot, key(i), v == null ? "" : String(v)); paint(); } };
     const row = discRow(D); paint();
-    out.append(h("div", { class: "ex" }, h("div", { class: "exh2" }, h("div", null, h("b", { text: D.name }), h("span", { class: "s", text: amrap ? n + " sets, max reps" : n + " × " + p.t + (p.t !== p.prog ? " today, program " + n + " × " + p.prog : "") })), tot),
+    out.append(h("div", { class: "ex" }, h("div", { class: "exh2" }, h("div", null, h("b", { text: D.name }), h("span", { class: "s", text: amrap ? n + " sets, max reps" : n + " × " + p.t + (p.t !== p.prog ? " today, program " + n + " × " + p.prog : "") })), h("div", { class: "exr" }, vs ? vs.btn : null, tot)),
+      vs ? vs.line : null,
       p.why ? h("p", { class: "why ease", text: p.why }) : amrap && p.last ? h("p", { class: "why", text: "The faint numbers are what you did on " + fmt(p.last.date, { weekday: undefined }) + ". Beat them." }) : null, row, h("div", { class: "exf" }, h("button", { type: "button", class: "mini-btn", onclick: () => { if (!readOnly) typeSets(D, row); } }, "Type reps"))));
   });
   return out;
@@ -2237,15 +2337,19 @@ function repTimes(slot, t, pre, ti) {
   return box;
 }
 /* circuits: reps you held each round, and the weights you used */
+// rows that already have circles on a push-up and heave day carry their own vest button
+const phGridHas = (logHtml, n) => $$("table.lg", frag(logHtml || "")).some(t => { const hd = Array.from($("tr", t).children).map(x => txt(x)); return hd.length > 2 && hd.slice(1).every(x => /^(set )?\d+$/i.test(x)) && $$("tr", t).slice(1).some(tr => repEx(txt(tr.children[0])).fam === repEx(n).fam); });
 function heldBlock(slot, html, logHtml, pre, fixed) {
-  const bwc = /columns? 1-/i.test(html || ""), rounds = roundsIn(logHtml), C1 = !bwc && rounds ? circRows(html) : [], W = loadedRows(html); if (!C1.length && !W.length) return null;
-  const names = C1.map(c => c.name).concat(W.map(w => w[0]).filter(n => !C1.some(c => c.name === n))), V = (LOGS[slot.key] && LOGS[slot.key].v) || {}, plans = {};
-  const box = h("div", { class: "wts" }, h("div", { class: "wth" }, h("b", { class: "small", text: C1.length ? "What you held each round" : "Weights used" }), C1.length ? h("span", { class: "small", text: "Reps" }) : null, W.length ? h("span", { class: "small", text: "kg" }) : null));
+  const bwc = /columns? 1-/i.test(html || ""), rounds = roundsIn(logHtml), C1 = !bwc && rounds ? circRows(html) : [], W = loadedRows(html), X1 = vestNames(html, logHtml).filter(n => !C1.some(c => c.name === n) && !W.some(w => w[0] === n) && !(!pre && slot.s.kind === "ph" && phGridHas(logHtml, n))); if (!C1.length && !W.length && !X1.length) return null;
+  const names = C1.map(c => c.name).concat(W.map(w => w[0]).filter(n => !C1.some(c => c.name === n)), X1), V = (LOGS[slot.key] && LOGS[slot.key].v) || {}, plans = {};
+  const box = h("div", { class: "wts" }, h("div", { class: "wth" }, h("b", { class: "small", text: C1.length ? "What you held each round" : W.length ? "Weights used" : "Weighted vest" }), C1.length ? h("span", { class: "small", text: "Reps" }) : null, W.length ? h("span", { class: "small", text: "kg" }) : null));
   const mk = (k, lab) => h("input", { class: "in", value: V[k] == null ? "" : V[k], placeholder: "", inputmode: "decimal", autocomplete: "off", enterkeyhint: "done", "aria-label": lab });
   names.forEach(n => {
     const c = C1.find(x => x.name === n), w = W.find(x => x[0] === n), notes = [], row = h("div", { class: "wtr" + (C1.length && W.length ? " two" : "") }), cells = [];
+    const vs = isVestEx(n) ? vestFor(slot, pre + n, nm(n), { note: w ? "In the vest. The kg is everything you added, vest included." : "" }) : null;
+    if (!c && !w) { row.className = "wtr vonly"; row.append(h("div", null, h("span", { text: nm(n) }), vs.line), vs.btn); box.append(row); return; }
     if (c) {
-      const k = pre + "rp:" + n, tk = pre + "rptg:" + n, p = circPlan(slot, n, c.prog, rounds, fixed), st = num(V[tk]); if (st) p.t = st; plans[n] = p;
+      const k = pre + "rp:" + n, tk = pre + (vs && vs.vr ? "rptgv:" : "rptg:") + n, p = circPlan(slot, n, c.prog, rounds, fixed, vs ? vs.vr : ""), st = num(V[tk]); if (st) p.t = st; plans[n] = p;
       const i = mk(k, nm(n) + " reps each round"); if (V[k] == null || V[k] === "") { i.value = p.t; i.dataset.carry = "1"; }
       i._commit = () => { if (!i.dataset.carry || readOnly) return; delete i.dataset.carry; setVal(slot, tk, String(p.t)); setVal(slot, k, i.value); };
       i.addEventListener("input", () => { delete i.dataset.carry; if (!num(((LOGS[slot.key] || {}).v || {})[tk])) setVal(slot, tk, String(p.t)); setVal(slot, k, i.value); });
@@ -2257,7 +2361,7 @@ function heldBlock(slot, html, logHtml, pre, fixed) {
       if ((V[k] == null || V[k] === "") && !readOnly) { const cc = carryFor(slot, k, rk, now, "reps", s2 => wtRx(s2, n, pre)); if (cc) { stepLoad(cc, n, w[1], pre); applyCarry(slot, i, k, rk, now, cc, note); } }
       cells.push(i); notes.push(note); if (!c) notes.unshift("Program: " + w[1] + (w[2] ? ", " + w[2] : "")); else notes.unshift("Program: " + c.prog + " at " + w[1] + ". ");
     } else if (W.length) cells.push(h("span"));
-    row.append(h("div", null, h("span", { text: nm(n) }), h("span", { class: "small" }, notes)), ...cells); box.append(row);
+    row.append(h("div", null, h("span", { text: nm(n) }), h("span", { class: "small" }, notes), vs ? h("div", { class: "vrow" }, vs.btn, vs.line) : null), ...cells); box.append(row);
   });
   box.plans = plans; return box;
 }
@@ -2697,7 +2801,7 @@ function canonEx(t) {
 const subExFor = (x, n) => subEx(x).find(e => canonEx(e.n) === n) || null;
 const subKg = (x, n) => { const e = subExFor(x, n); return e ? num(e.kg) : null; };
 const subReps = (x, n) => { const e = subExFor(x, n); return e ? (e.r || []).map(num).filter(r => r && r > 0 && r <= 50) : []; };
-const gymLine = x => subEx(x).map(e => nm(canonEx(e.n)) + (num(e.kg) ? " " + num(e.kg) + " kg" : "") + ((e.r || []).filter(r => num(r)).length ? " x " + e.r.filter(r => num(r)).join("/") : "")).join("; ");
+const gymLine = x => subEx(x).map(e => nm(canonEx(e.n)) + (num(e.kg) ? " " + num(e.kg) + " kg" : "") + (num(e.vest) > 0 ? " in the " + kgT(num(e.vest)) + " kg vest" : "") + ((e.r || []).filter(r => num(r)).length ? " x " + e.r.filter(r => num(r)).join("/") : "")).join("; ");
 function exSuggest() {
   const out = [], add = n => { n = normT(n); if (n && out.indexOf(n) < 0) out.push(n); };
   ALLNAMES.forEach(o => add(nm(o))); logsSorted().forEach(x => subEx(x).forEach(e => add(e.n)));
@@ -2751,6 +2855,8 @@ function gymList(slot, cur, save) {
       e.r.length > 1 ? h("button", { type: "button", class: "mini-btn", onclick: () => { e.r.pop(); save(); again(); } }, "- Set") : null,
       h("button", { type: "button", class: "mini-btn del", onclick: () => { cur.ex.splice(i, 1); save(); again(); } }, "Remove"));
     if (n && isBarbell(n)) ctl.append(plateBox(kgI));
+    const vid = "sub" + i, vk = num(e.vest) > 0 ? num(e.vest) : 0, putV = x => { e.vest = x ? kgT(x) : ""; save(); }, endV = () => { ui.subOpen = slot.key; vestDone(vid); };
+    if (n && isVestEx(n)) { ctl.prepend(vestButton(lab, vk, false, vid, on => { if (!on) { putV(0); return endV(); } const w = vestKg(); if (w) { putV(w); return endV(); } vestSheet(lab, null, putV, endV); })); if (vk) ctl.firstChild.after(h("button", { type: "button", class: "lnk", onclick: () => { if (!readOnly) vestSheet(lab, vk, putV, endV); } }, "Change its weight")); }
     const card = h("div", { class: "ex" }, h("div", { class: "exh" }, nmI), h("div", { class: "exin" }, h("label", { class: "f" }, "Weight (kg)", kgI), h("label", { class: "f" }, "Rest", rsI)),
       h("div", { class: "sets" }, setIns.map((x, j) => h("label", { class: "f" }, "Set " + (j + 1), x))), ctl);
     if (n && liftsAll().indexOf(n) >= 0) card.append(subRm(slot, n, kgI, setIns));
@@ -3162,7 +3268,7 @@ function testRows() {
   const put = (id, st, t, better) => { if (!R[id] || better) R[id] = { st, t }; };
   let m = null; L.forEach(x => { const t = march5(x), kg = packKg(x) || 20; if (t && kg >= 20 && (!m || t < m.t)) m = { t, x, kg }; });
   if (m) put("march", m.t < 40 ? "met" : "close", fmtMin(m.t) + " with " + kgT(m.kg) + "kg on " + on(m.x) + (m.t < 40 ? "" : ". " + fmtMin(m.t - 40) + " to find."));
-  let pu = null; L.forEach(x => { phRows(x).forEach(p => { const e = repEx(p.label); if (e.fam === "pull" && e.vr) p.r.forEach(r => { if (!pu || (r >= 3 ? pu.r < 3 || (parseFloat(e.vr) || 0) > (parseFloat(pu.w) || 0) : r > pu.r)) pu = { r, x, w: e.vr }; }); });
+  let pu = null; L.forEach(x => { repSets(x).forEach(q => { if (q.f === "pull" && q.vr) { const r = q.r, w = q.vr.replace(" added", ""); if (!pu || (r >= 3 ? pu.r < 3 || (parseFloat(w) || 0) > (parseFloat(pu.w) || 0) : r > pu.r)) pu = { r, x, w }; } });
     [1, 2, 3, 4].forEach(i => { const r = num(x.v["fin:lg0:Round " + i + ":Reps"]), k = num(x.v["fin:lg0:Round " + i + ":kg"]); if (r && k && (!pu || (r >= 3 ? pu.r < 3 || k > (parseFloat(pu.w) || 0) : r > pu.r))) pu = { r, x, w: kgT(k) + "kg" }; }); });
   if (pu) put("pull", pu.r >= 3 ? "met" : "close", pu.r + " reps with " + (pu.w === "vest" ? "the vest" : pu.w) + " on " + on(pu.x));
   let dl = null; L.forEach(x => ["Deadlift"].forEach(n => { const k = num(x.v["str:" + n + ":kg"]) || subKg(x, n), r = maxReps(x, n); if (k && r && (!dl || k > dl.k)) dl = { k, r, x }; }));
@@ -3293,16 +3399,16 @@ function pgRun(box) {
   if (rr.length) box.append(secList("Runs", "Newest first. If you ran a different rep distance, change it on the day and the pace follows.", rr.slice().reverse().map(r => [fmt(r.x.date, { weekday: undefined }) + ", " + r.name, r.pace ? fmtMin(r.pace) + " /km" : "", r.line])));
 }
 function pgReps(box) {
+  // best sets anywhere in the log, with and without the vest
+  const B = {}; logsSorted().forEach(x => repSets(x).forEach(q => { const k = q.f + "|" + q.vr; if (!B[k] || q.r > B[k].r) B[k] = { f: q.f, vr: q.vr, r: q.r, date: x.date }; }));
+  const bl = Object.values(B).sort((a, b) => a.f === b.f ? (parseFloat(a.vr) || 0) - (parseFloat(b.vr) || 0) : a.f === "push" ? -1 : 1);
+  if (bl.length) box.append(secList("Best sets", "Most reps in one set, from every session, finisher and gym entry", bl.map(b => [(b.f === "push" ? "Push-ups, " : "Pull-ups, ") + (/added/.test(b.vr) ? b.vr.replace("kg", " kg") : vrName(b.vr)), b.r + " reps", fmt(b.date, { weekday: undefined })])));
   // push-ups and heaves
-  const ph = logsSorted().filter(x => x.kind === "ph" && x.v).map(x => {
-    const pu = [], hv = [];
-    Object.keys(x.v).forEach(k => { const n = num(x.v[k]); if (n == null) return; if (/^lg0:Push-ups/.test(k)) pu.push(n); else if (/^lg0:Heaves/.test(k)) hv.push(n); });
-    return { x, pu, hv };
-  }).filter(r => r.pu.length || r.hv.length);
-  const sum = a => a.reduce((p, q) => p + q, 0), mx = a => a.length ? String(Math.max.apply(null, a)) : "·";
-  box.append(ph.length ? h("div", { class: "card stack" }, h("h2", { text: "Push-ups and heaves" }), h("div", { class: "small", text: "Totals and best set from each SF push-up and heave day" }),
-    h("div", { class: "tw" }, h("table", { class: "bm" }, h("tr", null, ["Day", "Push-ups", "Heaves", "Best set"].map(t => h("th", { text: t }))),
-      ph.map(r => h("tr", null, h("td", { text: fmt(r.x.date, { weekday: undefined }) }), h("td", { text: r.pu.length ? String(sum(r.pu)) : "·" }), h("td", { text: r.hv.length ? String(sum(r.hv)) : "·" }), h("td", { text: mx(r.pu) + " / " + mx(r.hv) }))))))
+  const ph = logsSorted().filter(x => x.kind === "ph" && x.v).map(x => { const R = phRows(x), of = f => R.filter(p => repEx(p.label).fam === f && p.r.length); return { x, pu: of("push"), hv: of("pull") }; }).filter(r => r.pu.length || r.hv.length).reverse();
+  const cellOf = a => a.length ? a.map(p => h("div", null, h("b", { text: String(sumA(p.r)) }), " best " + Math.max.apply(null, p.r), p.vr ? h("span", { class: "small vwt", text: vrName(p.vr) }) : null)) : "·";
+  box.append(ph.length ? h("div", { class: "card stack" }, h("h2", { text: "Push-ups and heaves" }), h("div", { class: "small", text: "Total and best set from each push-up and heave day, newest first" }),
+    h("table", { class: "bm" }, h("tr", null, ["Day", "Push-ups", "Heaves"].map(t => h("th", { text: t }))),
+      ph.map(r => h("tr", null, h("td", { text: fmt(r.x.date, { weekday: undefined }) }), h("td", null, cellOf(r.pu)), h("td", null, cellOf(r.hv))))))
     : emptyChart("Push-ups and heaves", "Log reps on an SF push-up and heave day and the totals show here."));
   // SF body weight circuit
   const bwc = logsSorted().filter(x => /Body Weight Circuit/.test(x.title || "") && x.v && parseTime(x.v["f:Total time"])).map(x => ({ x: fmt(x.date, { weekday: undefined }), y: parseTime(x.v["f:Total time"]), sub: x.iid + " D" + x.day }));
@@ -3374,7 +3480,7 @@ function viewSetup(v) {
   box.append(h("div", { class: "card stack" }, h("h2", { text: "Your numbers" }), h("div", { class: "flds" },
     numIn("age", "Age (sets heart-rate targets)", "numeric", P.defaultAge ? String(P.defaultAge) : "years"),
     numIn("tt1600", "1600m time (sets MAS)", "text", "e.g. 5:40"),
-    numIn("vestKg", "TRG test vest (kg)", "decimal", "when known")),
+    numIn("vestKg", "Weighted vest (kg)", "decimal", "e.g. 13")),
     h("p", { class: "small", text: "HRmax " + hrmax() + " (SASR: 206.9 - 0.67 x age " + (ageNow() || 30) + "). ESD RPE 9 = " + Math.round(hrmax() * .9) + " bpm. GPP RPE 6-7 = " + Math.round(hrmax() * .7) + "-" + Math.round(hrmax() * .8) + " bpm." + (ageNow() ? "" : " Add your age above; until then targets assume age 30.") })));
   // kit
   const segOf = (k, opts, lab) => h("div", { class: "stack", style: "gap:6px" }, h("span", { class: "small", text: lab }),

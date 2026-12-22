@@ -31,6 +31,13 @@ The full TRG selection program as a single-page web app: 10-day roster strip, ev
 - **Logging:** tap a circle for full reps, tap again to take one off. Tap the weight to change it, type your sets, or set the equipment and step for that lift.
 - Switch this off, or switch off paired lifts, in Setup under **Gym and progression**.
 
+## Weighted vest
+
+- Every push-up and pull-up entry has a **Vest** button: push-up and heave days, Strength 2 push-ups, circuits, finishers and gym entries under Did something else.
+- Tap it on for the whole exercise. Tap it part way through and the sets you've already logged keep what they had. **Type reps** lets you mark single sets.
+- Vest and bodyweight sets keep separate targets, histories and bests. A small V marks each vest set.
+- The first tap asks for the vest's weight. It's then kept in Setup, **Your numbers**.
+
 ## Look and colours
 
 - Setup, **Look**: pick **Topo map** or **Tactical**, light or dark.
