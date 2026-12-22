@@ -37,6 +37,12 @@ The full TRG selection program as a single-page web app: 10-day roster strip, ev
 - It works within one 10-day cycle, on the Day and Plan tabs. Test week days stay put.
 - **Options**, then Move or add a session, does the same from a list and can put two sessions on one day.
 
+## Review
+
+- Progress, **Review** works out what to fix first from your own log: sessions that keep slipping, long gaps, test items with no result and a rep drop-off. The first line also shows on today's page.
+- It compares how often you train on each shift. When a session you need sits on days you tend to miss, it offers a swap for the coming cycles, with Undo.
+- Away days, rest days and test week days don't count against you. It starts once 8 sessions have come due.
+
 ## Weighted vest
 
 - Every push-up and pull-up entry has a **Vest** button: push-up and heave days, Strength 2 push-ups, circuits, finishers and gym entries under Did something else.
