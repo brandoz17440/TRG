@@ -19,8 +19,17 @@ The full TRG selection program as a single-page web app: 10-day roster strip, ev
 - Your log lives in your browser on your device. Other people using the same site never see it, and nothing syncs between devices.
 - **Back it up:** Setup, Backup, **Export backup**. On iPhone, save the file to Files. To restore it or move to a new phone, use **Import backup** on the new device.
 - Safari deletes saved data for websites not used for 7 days. Home Screen web apps keep their own count of days of use, and WebKit says it does not expect their data to be deleted. Export a backup at the end of each cycle anyway.
-- Your own changes to sessions and finishers (**Edit session**, **Edit finisher** on any training day) and your 1RMs are part of the same log and the same backup.
+- Your own changes to sessions and finishers (**Options**, then **Edit session** or **Edit finisher** on any training day) and your 1RMs are part of the same log and the same backup.
 - **Coming from the Claude app version?** Open TRG Selection Program in Claude, go to Setup, Export backup, then Import backup here.
+
+## How weights and reps move
+
+- **Weights:** the app takes last time's weight, converts it to today's rep range with the SASR load table, and adds one step when every set made its reps (2.5kg on a bar or dumbbell, one pin on a cable). Miss reps and the weight stays. Miss two sessions in a row and it drops 10%.
+- **Unload cycles** (A6, A10, A14, S6, S9) use the program's percentages and leave your working weight alone.
+- **After a break:** 28 days or more since the lift means no step up. 56 days or more means 10% down.
+- **Push-ups, heaves and circuits:** same number of sets, reps from what you held last time plus about 10%, up to the program's number.
+- **Logging:** tap a circle for full reps, tap again to take one off. Tap the weight to change it, type your sets, or set the equipment and step for that lift.
+- Switch this off, or switch off paired lifts, in Setup under **Gym and progression**.
 
 ## Sharing it
 
