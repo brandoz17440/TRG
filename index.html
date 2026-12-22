@@ -246,7 +246,7 @@ details.ref .refbody{padding:0 14px 14px;font-size:14.5px;overflow-x:auto}
 .strip .sh{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:5px;font-variant-numeric:tabular-nums}
 .strip .sh b{font-family:var(--display);font-size:15px;letter-spacing:.05em;color:var(--olive)}
 .strip.B .sh b{color:var(--pb)}
-.cells{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.cells{display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));gap:3px}
 .sc{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 4px;min-height:58px;border:1px solid var(--line);border-radius:7px;background:var(--surface);cursor:pointer;box-shadow:inset 0 3px 0 var(--sct,var(--line));min-width:0}
 .sc.DAY{--sct:var(--day)} .sc.ARVO{--sct:var(--arvo)} .sc.NIGHT{--sct:var(--night)} .sc.OFF{--sct:var(--off)}
 .sc .c{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.04em;color:var(--muted);margin-top:2px}
@@ -259,7 +259,7 @@ details.ref .refbody{padding:0 14px 14px;font-size:14.5px;overflow-x:auto}
 .mk.mv{border-style:dashed}
 .legend{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:12.5px;color:var(--muted)}
 .legend>span{display:inline-flex;align-items:center;gap:5px}
-.mini{grid-column:1/-1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;margin-top:2px}
+.mini{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--n,10),minmax(0,1fr));gap:3px;margin-top:2px}
 .mini .mk{width:100%;height:22px;border-radius:5px}
 .mini .mk.now{outline:2px solid var(--focus);outline-offset:1px}
 .drow{box-shadow:inset 3px 0 0 var(--kc,transparent);padding-left:8px}
@@ -785,6 +785,20 @@ html[data-look="tac"] .cdh>b{font-family:var(--stencil);font-weight:400;font-siz
 .crep dl{margin:0 0 12px;display:grid;grid-template-columns:84px minmax(0,1fr);gap:7px 10px;font-size:14.5px;line-height:1.4}.crep dt{color:var(--muted)}.crep dd{margin:0}
 .crep .prv{font-family:var(--display);font-size:17px}
 .lims{display:grid;gap:6px}.limr{display:grid;grid-template-columns:minmax(0,1fr) 74px auto;gap:10px;align-items:center;font-size:15px}.limr .in{text-align:center}
+/* roster (v31) */
+.segs{display:flex;flex-wrap:wrap;gap:6px}.segs .chip{font-size:13px}
+.rob{display:grid;gap:8px}.robr{display:grid;grid-template-columns:44px 30px 44px minmax(0,1fr) 44px;gap:6px;align-items:center;border-left:5px solid var(--off);padding-left:9px}
+.robr.DAY{border-color:var(--day)}.robr.ARVO{border-color:var(--arvo)}.robr.NIGHT{border-color:var(--night)}
+.robr .n{text-align:center;font-family:var(--num);font-size:20px;font-variant-numeric:tabular-nums}.robr .mini-btn{min-height:44px;min-width:0;padding:0}.robr .wtb{width:44px!important;min-width:0!important;padding:0!important;height:44px;min-height:44px;padding:0;margin:0;display:grid;place-items:center}.robr .wtb:disabled,.robr .mini-btn:disabled{opacity:.35}
+.ror{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center}.ror .chip{justify-self:start}
+.ro p.bad{color:var(--red);font-weight:600;margin:0}.ro p{margin:0}
+.opts{display:grid;gap:8px}.opt{display:grid;gap:2px;text-align:left;padding:11px 13px;border:1.5px solid var(--line);border-radius:7px;background:none;color:var(--ink);cursor:pointer;font:inherit}
+.opt[aria-pressed="true"]{border-color:var(--olive);background:var(--surface2)}html[data-look="tac"] .opt{border-radius:0}
+.rod{display:grid}.rodr{display:grid;grid-template-columns:82px 28px minmax(0,1fr) 96px;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.25}.rodr:last-child{border-bottom:0}
+.rdt{display:grid;gap:3px;justify-items:start}.rdt b{font-size:13.5px}.rdt .chip{font-size:11px}
+.rodr .mk{width:28px;height:28px}.rodr select.in{padding-left:8px;padding-right:4px;font-size:16px;min-height:42px}
+.cells.rows{row-gap:5px}html[data-look="topo"] .strip .cells{height:auto}html[data-look="topo"] .strip .cells.rows .sc{min-height:78px}
+@media (max-width:350px){.robr{grid-template-columns:36px 24px 36px minmax(0,1fr) 36px;gap:5px;padding-left:7px}.robr .wtb{width:36px!important}.robr select.in{padding-left:7px;padding-right:2px}.rodr{grid-template-columns:76px minmax(0,1fr) 84px}.rodr .mk{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -836,6 +850,7 @@ const CYC = {}; P.cycles.forEach(c => { CYC[c.id] = c; });
 const SHIFTS = P.shifts, WHEN = P.when;
 const HOLD_TPL = ["A11", "A12", "A13", "A14"];
 const DROP_ORDER = ["A13", "A12", "A8", "A3", "A2"];
+let LAD = { sig: "", tracks: {} };
 const LBACK = [["Back extension, no hyperextension", "12 x 2"], ["Prone single leg raise", "12 x 2"], ["Prone alt arm and leg raise", "12 x 2"],
   ["Alt arm and leg raise, hands and knees", "12 x 2"], ["Left and right hip rolls", "12 each x 2"]];
 // session families: palette slot order (validated), letter = secondary encoding
@@ -907,7 +922,7 @@ const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
 
 /* ---------------- state ---------------- */
 const DEFPLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
-const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {}, away: [], bar: 20, plates: DEFPLATES, restAuto: true, lift: {}, dbMax: 40, pairs: true, auto: true, tests: {}, coach: {} };
+const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {}, away: [], bar: 20, plates: DEFPLATES, restAuto: true, lift: {}, dbMax: 40, pairs: true, auto: true, tests: {}, coach: {}, roster: [] };
 const DEFKIT = Object.assign({ skip: "Rope", back: "", emc: "A" }, P.defaultKit || {});
 function normS(x) {
   x = x || {};
@@ -921,6 +936,7 @@ function normS(x) {
   o.dbMax = num(x.dbMax) > 0 ? num(x.dbMax) : 40;
   o.lift = Object.assign({}, x.lift || {}); o.tests = Object.assign({}, x.tests || {});
   const cc = x.coach || {}; o.coach = { off: Object.assign({}, cc.off), lim: Object.assign({}, cc.lim), snooze: Object.assign({}, cc.snooze), open: Object.assign({}, cc.open), log: Array.isArray(cc.log) ? cc.log.slice() : [], init: !!cc.init };
+  o.roster = Array.isArray(x.roster) ? x.roster.filter(okRoster).sort((a, b) => a.from < b.from ? -1 : 1) : [];
   o.away = Array.isArray(x.away) ? x.away.filter(a => a && isISO(a.from) && isISO(a.to) && a.to >= a.from) : [];
   o.extra = {}; Object.keys(x.extra || {}).forEach(k => { if (Array.isArray(x.extra[k]) && x.extra[k].length) o.extra[k] = x.extra[k].filter(e => e && typeof e.at === "number" && (typeof e.t === "number" || e.id)); });
   return o;
@@ -1028,8 +1044,108 @@ async function initDb() {
   watch("edits", EDITS);
 }
 
+/* ---------------- roster (user's call 23 Dec 2026): the ten-day roster is the default. S.roster holds changes to it ---------------- */
+// S.roster = [{ from, seg: [{ n, s }], day, rule: { DAY: code }, own: { index: room }, fill, was }], oldest first. `day` is the pattern index on `from`.
+// Room: 0 rest, 1 short session, 2 any length. Rule codes: r rest, s short, sl short but rest on the last of a run, a any length, af any length but rest on the first of a run.
+// Under a changed roster a cycle is as long as the roster. Day codes: 0-9 the program's own day, 10-39 a repeat of day (code % 10), 100+ an added rest day.
+const ROOM10 = [1, 1, 1, 1, 1, 0, 0, 2, 2, 2], SHN = { DAY: "Day", ARVO: "Afternoon", NIGHT: "Night", OFF: "Day off" }, SHW = { DAY: "day", ARVO: "afternoon", NIGHT: "night", OFF: "off" };
+const WHENR = { DAY: "After shift", ARVO: "Morning, before your shift", NIGHT: "Afternoon, before your shift", OFF: "Any time" }, RESTX = { kind: "rest", src: "Rest day on your roster" };
+const tday = (tpl, t) => t == null || t < 0 || t >= 100 ? RESTX : tpl.days[t % 10];
+const baseOf = inst => (inst && inst.base) || ID10, lenOf = inst => (inst && inst.len) || 10, endN = inst => dnum(inst.start) + lenOf(inst) - 1;
+const shiftAt = (inst, d) => ((inst && inst.pat) || SHIFTS)[d] || "OFF", roomAt = (inst, d) => ((inst && inst.room) || ROOM10)[d];
+const whenAt = (inst, d) => !inst || !inst.pat ? WHEN[d] : roomAt(inst, d) ? WHENR[inst.pat[d]] : "Rest";
+const patOf = seg => (seg || []).reduce((a, g) => a.concat(Array(g.n).fill(g.s)), []);
+const segText = seg => (seg || []).map(g => g.n + " " + SHW[g.s]).join(", "), SEG10 = [{ n: 2, s: "DAY" }, { n: 2, s: "ARVO" }, { n: 2, s: "NIGHT" }, { n: 4, s: "OFF" }];
+const ruleOf = (r, s, pat) => (r.rule || {})[s] || (s === "OFF" ? (pat.indexOf("NIGHT") >= 0 ? "af" : "a") : s === "NIGHT" ? "sl" : "s");
+// the pattern as entered, with how much training each day has room for
+function roomsOf(r, plain0) {
+  const p = patOf(r.seg), N = p.length;
+  return p.map((s, i) => { const o = plain0 ? null : (r.own || {})[i]; if (o === 0 || o === 1 || o === 2) return o; const c = ruleOf(r, s, p), first = p[(i + N - 1) % N] !== s, last = p[(i + 1) % N] !== s;
+    return c === "r" ? 0 : c === "s" ? 1 : c === "sl" ? (last ? 0 : 1) : c === "af" ? (first ? 0 : 2) : 2; });
+}
+const rot = (a, k) => a.map((_, i) => a[(i + k) % a.length]);
+const minRest = N => Math.max(1, Math.round(N * .2));
+const okRoster = r => !!(r && isISO(r.from) && Array.isArray(r.seg) && r.seg.every(g => g && g.n > 0 && g.n <= 28 && SHN[g.s]) && (n => n >= 5 && n <= 28)(patOf(r.seg).length));
+
+/* fits one cycle's sessions onto the days that have room. Returns { base, out, tight } */
+const LAYC = new Map(), LONGT = /(\d+)\s*hours?|simulation|(\d+)\s*min/i;
+function sessInfo(tpl, t) {
+  const s = tpl.days[t], k = s.kind === "str" ? (t === 0 ? "str1" : "str2") : s.kind === "elc" ? "march" : s.kind, title = String(s.title || ""), m = /(\d+)\s*min/.exec(title);
+  return { t, k, long: k === "march" || k === "test" || /hour|simulation/i.test(title) || (m && +m[1] > 60), sim: /Course Day 1/i.test(title) };
+}
+const CUTORDER = ["cardio", "run2", "gpp", "diary", "ph", "swim", "str2"], FILLORDER = ["str1", "str2", "run", "swim", "ph", "gpp", "diary", "cardio"];
+function pairPen(a, b, g, N) { // g = days apart
+  const p = (x, y) => (a.k === x && b.k === y) || (a.k === y && b.k === x); let v = 0;
+  if (a.k === b.k && a.k !== "gpp") { const want = a.k === "march" ? N / 2 : Math.min(7, N / 2); if (g < want) v += 9 * (want - g) / want; if (g === 1) v += 6; }
+  if (p("str1", "str2")) v += g === 1 ? 14 : g === 2 ? 3 : 0;
+  if (g === 1) { if (p("march", "str2")) v += 8; if (p("march", "str1")) v += 5; if (p("march", "run")) v += 4; if (p("run", "str1") || p("run", "str2")) v += 2; if (p("ph", "str1")) v += 2; if (p("test", "str2") || p("test", "str1") || p("test", "run") || p("test", "march")) v += 5; }
+  if (g === 2 && p("march", "str2")) v += 1;
+  return v;
+}
+function layoutFor(tplId, pat, room, fill, cyc) {
+  const key = [tplId, pat.join(""), room.join(""), fill ? 1 : 0, cyc ? 1 : 0].join("|"); if (LAYC.has(key)) return LAYC.get(key);
+  const tpl = CYC[tplId], N = pat.length, rests = [], taper = tplId === "S9"; let L = [], out = [];
+  tpl.days.forEach((s, t) => { if (s.kind === "rest") rests.push(t); else L.push(sessInfo(tpl, t)); });
+  // same ten days, picked up at another point: every session keeps its own shift
+  if (N === 10 && !fill) for (let o = 0; o < 10; o++) if (pat.every((s, i) => s === SHIFTS[(i + o) % 10]) && room.every((x, i) => x === ROOM10[(i + o) % 10]) && !(taper && o)) { const v = { base: rot(ID10, o), out: [], tight: [], rot: o }; LAYC.set(key, v); return v; }
+  const can = pat.map((_, i) => room[i] > 0 && !(taper && i >= N - 2)), free = can.filter(Boolean).length, cap = taper ? free : Math.min(free, N - minRest(N));
+  let runs = 0; L.forEach(x => { x.ck = x.k === "run" && ++runs > 1 ? "run2" : x.k; });
+  while (L.length > cap) { let i = -1; CUTORDER.some(k => (i = L.findIndex(x => x.ck === k)) >= 0); if (i < 0) i = L.length - 1; out.push(L[i].t); L.splice(i, 1); }
+  if (fill && !taper) { const want = Math.min(cap, Math.round(N * .8)); for (let lap = 1; lap <= 3 && L.length < want; lap++) for (const k of N < 20 ? FILLORDER : ["march"].concat(FILLORDER)) { if (L.length >= want) break; const s = L.find(x => x.k === k && x.t < 10); if (s) L.push(Object.assign({}, s, { t: s.t % 10 + 10 * lap })); } }
+  const M = L.length, pos = Array(M), at = Array(N).fill(-1);
+  const one0 = (i, p) => { const x = L[i], s = pat[p]; let v = can[p] ? 0 : 1000; if (x.long && room[p] === 1) v += 40; if (s === "NIGHT") v += /str|run|march/.test(x.k) ? 3 : 1; if (s !== SHIFTS[x.t % 10]) v += .5; if (x.sim) v += (N - 1 - p) * .5; if (taper) v += Math.abs(p - x.t) * 1.5; return v; };
+  const cost = () => {
+    let v = 0; for (let i = 0; i < M; i++) v += one0(i, pos[i]);
+    for (let i = 0; i < M; i++) for (let j = i + 1; j < M; j++) { const d = Math.abs(pos[i] - pos[j]), g = cyc ? Math.min(d, N - d) : d; if (g <= 7 || L[i].k === "march") v += pairPen(L[i], L[j], g, N); if (L[i].t < 10 && L[j].t < 10 && (L[i].t < L[j].t) !== (pos[i] < pos[j])) v += taper ? 30 : .15; }
+    // long runs of training, and long runs of rest
+    let s0 = 0; if (cyc) { s0 = at.findIndex(x => x < 0); if (s0 < 0) return v + 500; } let on = 0, off = 0; const shut = () => { if (on > 5) v += (on - 5) * (on - 5) * 3 + (on > 8 ? 100 : 0); on = 0; }, shutR = () => { if (off > 2) v += (off - 2) * (off - 2) * 2; off = 0; };
+    for (let n = 0; n < N; n++) { if (at[(s0 + n) % N] >= 0) { shutR(); on++; } else { shut(); off++; } } shut(); shutR(); return v;
+  };
+  const days = can.map((c, i) => c ? i : -1).filter(i => i >= 0); let best = null;
+  for (let st = 0; st < (N > 16 ? 4 : 8); st++) {
+    at.fill(-1); for (let i = 0; i < M; i++) { const q = days[Math.floor(((i + st * .37) % M) * days.length / M)]; let p = q, k = 0; while (at[p] >= 0 && k++ < days.length) p = days[(days.indexOf(p) + 1) % days.length]; at[p] = i; pos[i] = p; }
+    let c = cost(), go = true;
+    while (go) { go = false; let bv = c - 1e-6, bp = null; for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) { const x = at[a], y = at[b]; if ((x < 0 && y < 0) || !can[a] || !can[b]) continue; at[a] = y; at[b] = x; if (x >= 0) pos[x] = b; if (y >= 0) pos[y] = a; const v = cost(); if (v < bv) { bv = v; bp = [a, b]; } at[a] = x; at[b] = y; if (x >= 0) pos[x] = a; if (y >= 0) pos[y] = b; }
+      if (bp) { const [a, b] = bp, x = at[a], y = at[b]; at[a] = y; at[b] = x; if (x >= 0) pos[x] = b; if (y >= 0) pos[y] = a; c = bv; go = true; } }
+    if (!best || c < best.c - 1e-6) best = { c, at: at.slice() };
+  }
+  let extra = 100; const base = best.at.map(i => i >= 0 ? L[i].t : -1); base.map((t, p) => [t, p]).filter(x => x[0] < 0).sort((a, b) => room[a[1]] - room[b[1]] || a[1] - b[1]).forEach(([, p]) => { base[p] = rests.length ? rests.shift() : extra++; });
+  const v = { base, out, tight: best.at.map((i, p) => i >= 0 && L[i].long && room[p] === 1 ? L[i].t : -1).filter(t => t >= 0) }; LAYC.set(key, v); return v;
+}
+
+/* a roster change re-lays everything from its first day. Cycles before it never change */
+const B_DROP = ["S6", "S4", "S5", "S1", "S2", "S3"], A_DROP = DROP_ORDER.concat(["A5", "A9", "A4", "A6", "A11", "A14", "A7", "A10"]);
+function reRoster(b, r) {
+  const a0 = dnum(S.a1Start), F = Math.max(dnum(r.from), a0), pat0 = patOf(r.seg), N = pat0.length, o = ((r.day || 0) + F - dnum(r.from)) % N, pat = rot(pat0, o), room = rot(roomsOf(r), o), C = isISO(S.courseDate) ? dnum(S.courseDate) : null;
+  const keep = b.seq.filter(x => dnum(x.start) < F), last = keep[keep.length - 1];
+  if ((C != null && F >= C) || (last && (last.tpl === "S9" || endN(last) + 1 < F))) return b;
+  const Aids = P.cycles.filter(c => c.phase === "A").map(c => c.id), Bids = P.cycles.filter(c => c.phase === "B").map(c => c.id), ran = keep.filter(x => x.iid.charAt(0) !== "H").map(x => x.tpl);
+  const iA = Math.max(-1, ...ran.map(x => Aids.indexOf(x))), iB = Math.max(-1, ...ran.map(x => Bids.indexOf(x))), inH = keep.some(x => x.iid.charAt(0) === "H"); let redo = null, cut = null;
+  if (last && endN(last) >= F) { const used = F - dnum(last.start); cut = last; last.len = used; last.cut = true; if (last.iid.charAt(0) !== "H" && used * 2 <= baseOf(last).length) redo = last.tpl; }
+  let A = iB >= 0 || inH ? [] : Aids.slice(iA + 1), B = Bids.slice(iB + 1).filter(x => x !== "S9"), holds = 0, part = 0, gap = null;
+  const rA = redo && Aids.indexOf(redo) >= 0, rB = redo && !rA; if (rA) A.unshift(redo); if (rB) B.unshift(redo);
+  if (C != null) {
+    const D = Math.max(0, C - F - 10), cap = Math.floor(D / N), started = iB >= 0; part = D - N * cap; if (part < 7) { gap = part; part = 0; } else gap = 0;
+    const wantB = Math.min(cap, B.length, started ? 99 : Math.max(3, Math.round(80 / N))); for (const x of B_DROP.concat(["S7", "S8"])) { if (B.length <= wantB) break; B = B.filter(y => y !== x); }
+    for (const x of A_DROP.concat(Aids)) { if (A.length <= cap - B.length) break; A = A.filter(y => y !== x); }
+    holds = Math.max(0, cap - B.length - A.length);
+  }
+  const used = {}; keep.forEach(x => { used[x.iid] = 1; }); let hn = keep.filter(x => x.iid.charAt(0) === "H").length, n = F, i0 = 0; const seq = keep.slice();
+  const put = (tpl, hold, len) => { let iid = hold ? "H" + (++hn) : tpl; while (used[iid]) iid += "R"; used[iid] = 1; const p = Array.from({ length: len }, (_, i) => pat[(i0 + i) % N]), q = p.map((_, i) => room[(i0 + i) % N]), l = layoutFor(tpl, p, q, r.fill, len === N);
+    seq.push({ iid, tpl, start: fromNum(n), len, pat: p, room: q, base: l.base, out: l.out, tight: l.tight, rot: l.rot, redo: tpl === redo && !hold }); n += len; i0 += len; };
+  A.forEach(x => put(x, false, N)); const ht = () => HOLD_TPL[hn % 4]; for (let i = 0; i < holds; i++) put(ht(), true, N); if (part) put(ht(), true, part); B.forEach(x => put(x, false, N)); put("S9", false, C != null ? Math.max(3, Math.min(10, C - n)) : 10);
+  const got = {}; seq.forEach(x => { got[x.tpl] = 1; if (x.iid.charAt(0) !== "H") got["*" + x.tpl] = 1; });
+  return { seq, holds: seq.filter(x => x.iid.charAt(0) === "H").length, dropped: Aids.concat(Bids).filter(x => !got["*" + x]), short: 0, gap, cut, r };
+}
+// which roster is in force on a date (null: the ten-day one)
+function rosterOn(iso) { let r0 = null; (S.roster || []).forEach(r => { if (r.from <= iso) r0 = r; }); return r0; }
 /* ---------------- schedule ---------------- */
 function buildSchedule() {
+  let b = scheduleTen(); if (isISO(S.a1Start)) (S.roster || []).forEach(r => { b = reRoster(b, r); });
+  const by = {}, at = {}; b.seq.forEach((x, i) => { x.i = i; x.phase = CYC[x.tpl].phase; by[x.iid] = x; if (x.start) for (let d = 0, n = dnum(x.start); d < x.len; d++) at[n + d] = [x, d]; });
+  LAD.sig = ""; b.by = by; b.at = at; b.end = b.seq.length && b.seq[0].start ? endN(b.seq[b.seq.length - 1]) + 1 : null; return b;
+}
+function scheduleTen() {
   const Aids = P.cycles.filter(c => c.phase === "A").map(c => c.id), Bids = P.cycles.filter(c => c.phase === "B").map(c => c.id);
   let holds = 0, dropped = [], short = 0, gap = null;
   if (isISO(S.a1Start) && isISO(S.courseDate)) {
@@ -1042,23 +1158,26 @@ function buildSchedule() {
   Aids.filter(x => dropped.indexOf(x) < 0).forEach(id => seq.push({ iid: id, tpl: id }));
   for (let i = 1; i <= holds; i++) seq.push({ iid: "H" + i, tpl: HOLD_TPL[(i - 1) % 4] });
   Bids.forEach(id => seq.push({ iid: id, tpl: id }));
-  seq.forEach((x, i) => { x.i = i; x.start = isISO(S.a1Start) ? fromNum(dnum(S.a1Start) + 10 * i) : ""; x.phase = CYC[x.tpl].phase; });
-  const by = {}; seq.forEach(x => { by[x.iid] = x; });
-  return { seq, holds, dropped, short, gap, by };
+  seq.forEach((x, i) => { x.i = i; x.start = isISO(S.a1Start) ? fromNum(dnum(S.a1Start) + 10 * i) : ""; x.len = 10; });
+  return { seq, holds, dropped, short, gap };
 }
 function slotDate(inst, d) { return inst.start ? fromNum(dnum(inst.start) + d) : ""; }
 // day swaps: S.moves[iid][position] = template day; any two days can swap, rest days included (user's call 16 Nov 2026)
-function permOf(inst) {
-  const m = S.moves && inst && S.moves[inst.iid];
-  if (!Array.isArray(m) || m.length !== 10 || ID10.some(i => m.indexOf(i) < 0)) return ID10;
-  return m;
+function permFull(inst) {
+  const m = S.moves && inst && S.moves[inst.iid], b = baseOf(inst);
+  return !Array.isArray(m) || m.length !== b.length || b.some(t => m.indexOf(t) < 0) ? b : m;
 }
+// a cycle cut short by a roster change keeps its first days only
+function permOf(inst) { const m = permFull(inst); return m.length > lenOf(inst) ? m.slice(0, lenOf(inst)) : m; }
+const homeOf = slot => baseOf(slot.inst).indexOf(slot.t);
+const isMoved = inst => permFull(inst) !== baseOf(inst);
 const posOf = (inst, t) => permOf(inst).indexOf(t);
+const dayLab = x => { const i = SCHED.by[x.iid], p = i && i.pat ? posOf(i, x.day - 1) : -1; return x.iid + " D" + (p >= 0 ? p + 1 : x.day); };
 function swapDays(inst, a, b) {
   if (readOnly || a === b) return;
-  const m = permOf(inst).slice(), x = m[a]; m[a] = m[b]; m[b] = x;
+  const m = permFull(inst).slice(), x = m[a]; m[a] = m[b]; m[b] = x;
   S.moves = Object.assign({}, S.moves);
-  if (m.every((v, i) => v === i)) delete S.moves[inst.iid]; else S.moves[inst.iid] = m;
+  if (m.every((v, i) => v === baseOf(inst)[i])) delete S.moves[inst.iid]; else S.moves[inst.iid] = m;
   queueSettings();
 }
 // second sessions (user's call 27 Nov 2026): S.extra[iid] = [{ at: position, t: template day }] moves a session onto another day as an extra;
@@ -1066,7 +1185,7 @@ function swapDays(inst, a, b) {
 const extrasOf = inst => (S.extra && inst && Array.isArray(S.extra[inst.iid])) ? S.extra[inst.iid] : [];
 const CUSTOM_SESSION = { kind: "custom", title: "Extra session", src: "Your session", venue: "", dress: "", inten: "", plan: "Your own session",
   body: '<p class="rx">Tap Edit session to write it: title, instructions, exercise list and what to log.</p>', log: '<div class="flds c2"><div class="fld"><span>Time</span><i></i></div><div class="fld"><span>Distance or rounds</span><i></i></div></div>' };
-function mkSlot(inst, d, t, date, extra) { const tpl = CYC[inst.tpl]; return withEdits({ inst, d, t, date, s: tpl.days[t], key: inst.iid + "_D" + (t + 1), ov: null, tpl, phase: tpl.phase, moved: t !== d, extra: !!extra }); }
+function mkSlot(inst, d, t, date, extra) { const tpl = CYC[inst.tpl]; return withEdits({ inst, d, t, date, s: tday(tpl, t), key: inst.iid + "_D" + (t + 1), ov: null, tpl, phase: tpl.phase, moved: t !== baseOf(inst)[d], extra: !!extra }); }
 function extraSlots(slot) {
   if (!slot || !slot.inst || slot.gap || slot.ov != null || slot.preview || !SCHED.by[slot.inst.iid]) return [];
   return extrasOf(slot.inst).filter(e => e.at === slot.d).map(e => e.id
@@ -1079,7 +1198,7 @@ const awayOf = date => isISO(date) ? (S.away || []).find(a => date >= a.from && 
 // Pack marches (user's call 3 Dec 2026); runs (kind run: ESD, intervals, MAS, time trial, set runs) and swims (kind swim) added 4 Dec 2026 (user's call).
 // Steps are the program's own sessions in schedule order (Holds included, test-week days left out). "Do it as written" ($asWritten) takes the planned step.
 // Pack step 1 is the 5km / 20kg march from the A1 D10 TRG land baseline, march only (user's call 4 Dec 2026); marking A1 D10 done completes it.
-function ovAt(inst, d) { const date = slotDate(inst, d); if (!date || !isISO(S.testDate) || d === 5 || d === 6) return false; const off = dnum(date) - dnum(S.testDate); return off >= -6 && off <= 1; }
+function ovAt(inst, d) { const date = slotDate(inst, d); if (!date || !isISO(S.testDate)) return false; const off = dnum(date) - dnum(S.testDate); return off >= -6 && off <= 1 && (off === 0 || roomAt(inst, d) > 0); }
 const PACK5 = { kind: "elc", title: "Pack march: 20kg, 5km", src: "TRG land baseline (A1 D10), march only", dress: "20kg pack, boots", inten: "Test pace", venue: "Flat, measured 5km", plan: "20kg, 5km, walking, under 40:00",
   body: '<p class="rx"><b>20kg, 5km.</b> The march from the TRG land baseline (A1 D10), without the deadlift and vest work. Flat, measured 5km, boots, walking only. TRG test standard: under 40:00 (8:00/km). Load = total pack weight. Drink before, during and after; eat within 30 min after (SF).</p>',
   log: '<div class="flds c2"><div class="fld"><span>Total time</span><i></i></div><div class="fld"><span>Distance</span><i></i></div><div class="fld"><span>Avg pace / km</span><i></i></div><div class="fld"><span>Hotspots / feet</span><i></i></div><div class="fld"><span>Water / food</span><i></i></div></div>' };
@@ -1089,19 +1208,18 @@ const LADDERS = [
   { id: "swim", kinds: ["swim"], name: "Swim ladder", one: "swim", none: "No swim completed yet." }];
 const ladFor = s => s ? LADDERS.find(L => L.kinds.indexOf(s.kind) >= 0) || null : null;
 const isBaseline5 = (inst, t) => inst.iid === "A1" && t === 9 && CYC.A1.days[9].kind === "test";
-let LAD = { sig: "", tracks: {} };
 // steps = the program's sessions in order, each once; slots = the days that run them. A Hold repeats an A11-A14 step, so if you're behind it catches you up
 // (user's call 22 Dec 2026). S8 and S9 bring the volume down before the course, so they always run as written.
 const TAPER_CYC = ["S8", "S9"];
 function ladTracks() {
   if (typeof SCHED === "undefined" || !SCHED) return {};
-  const sig = SCHED.seq.map(x => x.iid + (x.start || "")).join(",") + "|" + S.testDate + "|" + JSON.stringify(S.moves || {});
+  const sig = SCHED.seq.map(x => x.iid + (x.start || "") + x.len).join(",") + "|" + S.testDate + "|" + JSON.stringify(S.moves || {});
   if (LAD.sig === sig) return LAD.tracks;
   const tracks = {}; LADDERS.forEach(L => { tracks[L.id] = { steps: [], slots: [], idx: {}, endA: -1 }; });
   SCHED.seq.forEach(inst => permOf(inst).forEach((t, p) => {
     if (ovAt(inst, p)) return;
-    const s = CYC[inst.tpl].days[t], key = inst.iid + "_D" + (t + 1), b5 = isBaseline5(inst, t), L = b5 ? LADDERS[0] : ladFor(s); if (!L) return;
-    const T = tracks[L.id], id = inst.tpl + "." + t;
+    const s = tday(CYC[inst.tpl], t), key = inst.iid + "_D" + (t + 1), b5 = isBaseline5(inst, t), L = b5 ? LADDERS[0] : ladFor(s); if (!L) return;
+    const T = tracks[L.id], id = inst.tpl + "." + t % 10;
     if (T.idx[id] == null) { T.idx[id] = T.steps.length; T.steps.push(b5 ? { inst, t, p, key, title: PACK5.title, syn: PACK5 } : { inst, t, p, key, title: s.title }); if (inst.phase === "A") T.endA = T.steps.length - 1; }
     T.slots.push({ key, si: T.idx[id], hold: inst.iid.charAt(0) === "H", taper: TAPER_CYC.indexOf(inst.tpl) >= 0 });
   }));
@@ -1133,7 +1251,7 @@ function ladAdjust(slot) {
   let src;
   if (e.syn) src = { s: e.syn };
   // the step carries your "every time" edits; a "this day only" edit stays on its own day
-  else { const tpl = CYC[e.inst.tpl]; src = editsOnly({ inst: e.inst, d: e.p, t: e.t, date: slot.date, s: tpl.days[e.t], key: "step-" + e.key, ov: null, tpl, phase: tpl.phase }); }
+  else { const tpl = CYC[e.inst.tpl]; src = editsOnly({ inst: e.inst, d: e.p, t: e.t, date: slot.date, s: tday(tpl, e.t), key: "step-" + e.key, ov: null, tpl, phase: tpl.phase }); }
   // same session as written (ESD 4 x 1600m runs A1 to A6, say): nothing to swap, the banner still shows the held step
   if (src.s.title === slot.s.title && src.s.plan === slot.s.plan && src.s.body === slot.s.body && src.s.log === slot.s.log) { L.same = true; return slot; }
   slot.planned = slot.s; slot.s = src.s; slot.adj = e;
@@ -1142,27 +1260,28 @@ function ladAdjust(slot) {
 function setExtras(inst, list) { if (readOnly) return; S.extra = Object.assign({}, S.extra); if (list.length) S.extra[inst.iid] = list; else delete S.extra[inst.iid]; queueSettings(); }
 function resolve(inst, d) {
   const tpl = CYC[inst.tpl], date = slotDate(inst, d), t = permOf(inst)[d];
-  let s = tpl.days[t], key = inst.iid + "_D" + (t + 1), ov = null;
+  let s = tday(tpl, t), key = inst.iid + "_D" + (t + 1), ov = null;
   if (date && isISO(S.testDate)) {
     const off = dnum(date) - dnum(S.testDate);
-    if (off >= -6 && off <= 1 && d !== 5 && d !== 6) {
+    if (off >= -6 && off <= 1 && (off === 0 || roomAt(inst, d) > 0)) {
       ov = off; key = inst.iid + "_D" + (d + 1) + "-ov";
       s = off === -6 ? P.taper[inst.tpl]["1"] : off === -4 ? P.taper[inst.tpl]["2"] : (off === -5 || off === -2) ? P.mas
         : off === 0 ? P.testDay : { kind: "rest", src: off === 1 ? "Day after the test" : "SASR taper 12." + (off === -3 ? "4" : "6") };
     }
   }
+  if (inst.pat && ov == null && s.kind === "rest" && s.src === "Your rule") s = RESTX;
   if (ov == null) { const e = extrasOf(inst).find(x => x.t === t); if (e) return { inst, d, t, date, s: { kind: "rest", src: "Done on D" + (e.at + 1) + " as a second session" }, key: inst.iid + "_P" + (d + 1) + "-free", ov: null, tpl, phase: tpl.phase, moved: false, freed: e.at }; }
-  return withEdits({ inst, d, t, date, s, key, ov, tpl, phase: tpl.phase, moved: t !== d });
+  return withEdits({ inst, d, t, date, s, key, ov, tpl, phase: tpl.phase, moved: t !== baseOf(inst)[d] });
 }
 function slotFor(date) {
   if (!isISO(S.a1Start)) return null;
   const idx = dnum(date) - dnum(S.a1Start);
   if (idx < 0) return { before: true, date, days: -idx };
-  const ci = Math.floor(idx / 10), d = idx % 10;
-  if (ci < SCHED.seq.length) return resolve(SCHED.seq[ci], d);
+  const hit = SCHED.at[dnum(date)]; if (hit) return resolve(hit[0], hit[1]);
   if (isISO(S.courseDate) && dnum(date) < dnum(S.courseDate)) {
-    const to = dnum(S.courseDate) - dnum(date), rest = d === 5 || d === 6 || to <= 2;
-    return withEdits({ gap: true, date, d, key: "GAP_" + date, phase: "B", inst: { iid: "GAP", tpl: "S9" },
+    const r = rosterOn(date), pat = r ? patOf(r.seg) : null, d = r ? ((r.day || 0) + dnum(date) - dnum(r.from)) % pat.length : idx % 10, gi = Object.assign({ iid: "GAP", tpl: "S9" }, r ? { pat, room: roomsOf(r) } : null);
+    const to = dnum(S.courseDate) - dnum(date), rest = !roomAt(gi, d) || to <= 2;
+    return withEdits({ gap: true, date, d, key: "GAP_" + date, phase: "B", inst: gi,
       s: rest ? { kind: "rest", src: to <= 2 ? "Last 2 days before the course" : "Your rule" } : P.gap });
   }
   return { after: true, date };
@@ -1176,7 +1295,7 @@ function currentSlot() {
 // t = template day; the taper overlay key follows the position the session sits on
 function isDoneT(inst, t) { const a = LOGS[inst.iid + "_D" + (t + 1)], b = LOGS[inst.iid + "_D" + (posOf(inst, t) + 1) + "-ov"]; return !!((a && a.done) || (b && b.done)); }
 const slotDone = sl => !!(sl && LOGS[sl.key] && LOGS[sl.key].done);
-function trainingDays(inst) { return CYC[inst.tpl].days.map((s, d) => s.kind === "rest" ? -1 : d).filter(d => d >= 0); }
+function trainingDays(inst) { return permOf(inst).filter(t => tday(CYC[inst.tpl], t).kind !== "rest").sort((a, b) => a - b); }
 function swapVisible(slot) { if (S.testPassed) return false; if (isISO(S.testDate) && slot.date) return dnum(slot.date) < dnum(S.testDate); return true; }
 function masDist(mode) { const m = parseTime(S.tt1600); if (!m) return null; return Math.round(1600 / (m * 60) * mode * 1.2); }
 
@@ -1761,7 +1880,7 @@ function compile(base, docs) {
   m.set(sig, s);
   return s;
 }
-function tplDocId(slot) { return slot.ov == null && !slot.gap && slot.inst && CYC[slot.inst.tpl] && slot.t != null ? "t_" + slot.inst.tpl + "_D" + (slot.t + 1) : null; }
+function tplDocId(slot) { return slot.ov == null && !slot.gap && slot.inst && CYC[slot.inst.tpl] && slot.t != null && slot.t < 100 ? "t_" + slot.inst.tpl + "_D" + (slot.t % 10 + 1) : null; }
 function withEdits(slot) { return ladAdjust(editsOnly(slot)); }
 function editsOnly(slot) {
   if (!slot || !slot.s || slot.s.kind === "rest") return slot;
@@ -1821,8 +1940,8 @@ const kgR = x => Math.round(x / 2.5) * 2.5;
 function sessionOfLog(x) {
   const inst = SCHED.by[x.iid]; if (!inst || /-ov$|^GAP/.test(x.key || "")) return null;
   if (/^X_/.test(x.key || "")) { const sl = withEdits({ inst, d: 0, t: null, date: x.date, s: CUSTOM_SESSION, key: x.key, ov: null, tpl: CYC[inst.tpl], phase: "A" }); return sl && sl.s; }
-  const p = posOf(inst, x.day - 1); if (p < 0) return null;
-  try { const sl = mkSlot(inst, p, x.day - 1, x.date); return sl && sl.s; } catch (e) { return null; }
+  const t = x.day - 1, p = posOf(inst, t); if (p < 0 && !(t >= 0 && t < 40)) return null;
+  try { const sl = mkSlot(inst, Math.max(0, p), t, x.date); return sl && sl.s; } catch (e) { return null; }
 }
 function strRx(s, name) {
   if (!s || !s.log) return "";
@@ -2458,7 +2577,7 @@ function prCard() {
     const n = o.n;
     if (o.unit === "cm") {
       let b = null; L.forEach(x => { const c = num(x.v["str:" + n + ":cm"]); if (c && (!b || c > b.v)) b = { v: c, x }; });
-      if (b) rows.push(h("div", { class: "p" }, h("b", { text: nm(n) }), h("b", { class: "prv", text: b.v + " cm" }), h("span", { class: "small", text: "Best distance, " + fmt(b.x.date) + (b.x.iid ? " (" + b.x.iid + " D" + b.x.day + ")" : "") + "." })));
+      if (b) rows.push(h("div", { class: "p" }, h("b", { text: nm(n) }), h("b", { class: "prv", text: b.v + " cm" }), h("span", { class: "small", text: "Best distance, " + fmt(b.x.date) + (b.x.iid ? " (" + dayLab(b.x) + ")" : "") + "." })));
       return;
     }
     let hv = null, be = null;
@@ -2467,7 +2586,7 @@ function prCard() {
       const e = lifts.indexOf(n) >= 0 ? logE1rm(x, n) : null; if (e && (!be || e > be.e)) be = { e, x, kg: num(x.v["str:" + n + ":kg"]) || subKg(x, n), r: maxReps(x, n) };
     });
     if (!hv && !be) return;
-    const at = x => fmt(x.date) + (x.iid ? " (" + x.iid + " D" + x.day + ")" : "");
+    const at = x => fmt(x.date) + (x.iid ? " (" + dayLab(x) + ")" : "");
     const big = be ? be.e + " kg est. 1RM" : hv.v + " kg";
     const small = be ? "Best set " + be.kg + " kg x " + be.r + ", " + at(be.x) + "." + (hv && hv.v !== be.kg ? " Heaviest " + hv.v + " kg, " + at(hv.x) + "." : "") : "Heaviest, " + at(hv.x) + ".";
     rows.push(h("div", { class: "p" }, h("b", { text: nm(n) }), h("b", { class: "prv", text: big }), h("span", { class: "small", text: small })));
@@ -2641,7 +2760,7 @@ function editorCard(slot) {
   if (canTpl) {
     const runs = SCHED.seq.filter(x => x.tpl === slot.inst.tpl && x.iid !== slot.inst.tpl).map(x => x.iid);
     box.append(h("div", { class: "seg" }, [["day", "This day only"], ["tpl", "Every time it runs"]].map(([k, l]) => h("button", { type: "button", "aria-pressed": String(e.scope === k), onclick: () => { if (e.scope === k) return; e.scope = k; e.draft = draftFor(slot, k, true); render(); } }, l))),
-      h("p", { class: "small", text: e.scope === "tpl" ? "Applies to " + slot.inst.tpl + " D" + (slot.t + 1) + (runs.length ? " and the Hold" + (runs.length > 1 ? "s" : "") + " that repeat" + (runs.length > 1 ? "" : "s") + " it (" + runs.join(", ") + ")" : "") + ". A day with its own edits keeps them." : "Applies to " + (slot.date ? fmt(slot.date) : slot.inst.iid + " D" + (slot.d + 1)) + " only." }));
+      h("p", { class: "small", text: e.scope === "tpl" ? "Applies to " + slot.inst.tpl + " D" + (slot.t % 10 + 1) + (runs.length ? " and the Hold" + (runs.length > 1 ? "s" : "") + " that repeat" + (runs.length > 1 ? "" : "s") + " it (" + runs.join(", ") + ")" : "") + ". A day with its own edits keeps them." : "Applies to " + (slot.date ? fmt(slot.date) : slot.inst.iid + " D" + (slot.d + 1)) + " only." }));
   } else box.append(h("p", { class: "small", text: "Applies to this day only." }));
   const inp1 = (k, ph) => { const x = h("input", { class: "in", value: d[k], placeholder: ph || "", autocomplete: "off" }); x.addEventListener("input", () => { d[k] = x.value; }); return x; };
   const area = (k, rows) => { const x = h("textarea", { class: "in", rows: String(rows) }); x.value = d[k]; x.addEventListener("input", () => { d[k] = x.value; }); return x; };
@@ -2709,9 +2828,9 @@ function dayBlock(slot) {
   const el = h("section", { class: "stack" + (isB ? " B" : "") });
   const doc = LOGS[slot.key], X = !!slot.extra, xs = X ? [] : extraSlots(slot);
   if (!X && ui.edit && [slot.key].concat(xs.map(x => x.key)).indexOf(ui.edit.key) < 0) ui.edit = null;
-  let hero = null; const when = slot.gap ? "Before the course" : WHEN[d] === "Rest" ? (s.kind === "rest" ? "Rest day" : "Training moved here") : WHEN[d];
+  let hero = null; const when = slot.gap ? "Before the course" : inst.pat && s.kind === "rest" ? "Rest day" : whenAt(inst, d) === "Rest" ? (s.kind === "rest" ? "Rest day" : "Training moved here") : whenAt(inst, d);
   const addXs = () => xs.forEach((x, i) => { x.xn = i + 2; el.append(dayBlock(x)); });
-  const shift = SHIFTS[d];
+  const shift = shiftAt(inst, d);
   if (X) {
     const n = slot.xn || 2, word = ["", "", "Second", "Third", "Fourth", "Fifth"][n] || ("Session " + n);
     const src = slot.custom ? "Your own session" : "Moved here from D" + (posOf(inst, slot.t) + 1) + (slotDate(inst, posOf(inst, slot.t)) ? " (" + fmt(slotDate(inst, posOf(inst, slot.t))) + ")" : "");
@@ -2735,14 +2854,16 @@ function dayBlock(slot) {
   hero.append(...h("div", null,
     h("div", { class: "when" }, h("b", { text: slot.date ? fmt(slot.date) : "Undated" }), h("span", { class: "chip " + shift, text: shift }), h("span", { class: "tag", text: slot.gap ? "Gap" : inst.iid + " D" + (d + 1) }))).childNodes);
   if (slot.preview) el.append(h("div", { class: "banner info", text: "Preview of cycle A1, day 1." }));
+  if (inst.redo) el.append(h("div", { class: "banner info", text: "Your roster changed early in " + inst.tpl + ", so it runs again from the start." }));
+  if (slot.t >= 10 && slot.t < 100 && slot.ov == null) el.append(h("div", { class: "banner info", text: "Repeat of this cycle's " + plain(tday(slot.tpl, slot.t).title) + ", to fill the longer roster." }));
   if (inst.iid && inst.iid.charAt(0) === "H") el.append(h("div", { class: "banner info", text: "Hold " + inst.iid + " repeats the " + inst.tpl + " sessions." }));
   if (ui.flash) { el.append(h("div", { class: "banner blue", text: ui.flash })); ui.flash = ""; }
   const away = slot.gap ? null : awayOf(slot.date);
   if (away) el.append(h("div", { class: "banner away" }, h("b", { text: "Away: " + (away.label || "away") }), " (" + fmt(away.from, { weekday: undefined }) + " to " + fmt(away.to, { weekday: undefined }) + "). " + (s.kind === "rest" ? "Rest day in the program." : "Log what you did instead below; the planned session is underneath.")));
   if (xs.length) el.append(h("div", { class: "banner info" }, (xs.length === 1 ? "Two sessions on this day. The second, " : (xs.length + 1) + " sessions on this day. The others, ") + xs.map(x => txt(h("i", { html: x.s.title }))).join(" and ") + ", " + (xs.length === 1 ? "is" : "are") + " further down."));
-  if (slot.moved && slot.ov == null) el.append(h("div", { class: "banner info" }, "Moved here from D" + (slot.t + 1) + " (" + SHIFTS[slot.t] + "), the program's day for this session."));
+  if (slot.moved && slot.ov == null) el.append(h("div", { class: "banner info" }, "Moved here from D" + (homeOf(slot) + 1) + " (" + shiftAt(inst, homeOf(slot)) + "), " + (inst.pat ? "where your roster puts it." : "the program's day for this session.")));
   if (slot.ov != null) {
-    const planned = slot.tpl.days[slot.t != null ? slot.t : d];
+    const planned = tday(slot.tpl, slot.t != null ? slot.t : d);
     const lab = slot.ov === 0 ? "Fitness test day." : slot.ov === 1 ? "Day after the fitness test: rest." : "Fitness test taper, T" + slot.ov + " (SASR taper template).";
     el.append(h("div", { class: "banner test" }, lab + (planned.kind !== "rest" ? " Replaces: " : ""), planned.kind !== "rest" ? h("span", { html: planned.title }) : null));
   }
@@ -2985,10 +3106,10 @@ function moveCard(slot, bare) {
   if (slot.gap || slot.preview || slot.ov != null || !inst || !SCHED.by[inst.iid] || readOnly) return null;
   const sel = h("select", { class: "in", "aria-label": "Swap this day with another day in the cycle" });
   sel.append(h("option", { value: "" }, "Swap with another day"));
-  for (let p = 0; p < 10; p++) {
+  for (let p = 0; p < lenOf(inst); p++) {
     if (p === d) continue;
     const o = resolve(inst, p); if (o.ov != null) continue;
-    sel.append(h("option", { value: String(p) }, "D" + (p + 1) + " " + SHIFTS[p] + (o.date ? ", " + fmt(o.date) : "") + ": " + (o.s.kind === "rest" ? "Rest" : txt(h("i", { html: o.s.title })))));
+    sel.append(h("option", { value: String(p) }, "D" + (p + 1) + " " + shiftAt(inst, p) + (o.date ? ", " + fmt(o.date) : "") + ": " + (o.s.kind === "rest" ? "Rest" : txt(h("i", { html: o.s.title })))));
   }
   sel.addEventListener("change", () => {
     if (sel.value === "") return;
@@ -3002,10 +3123,10 @@ function moveCard(slot, bare) {
   // second session on this day: pull one from another day in the cycle (that day goes rest), or add your own
   const add = h("select", { class: "in", "aria-label": "Add a second session to this day" });
   add.append(h("option", { value: "" }, "Add a second session to this day"));
-  for (let p = 0; p < 10; p++) {
+  for (let p = 0; p < lenOf(inst); p++) {
     if (p === d) continue;
     const o = resolve(inst, p); if (o.ov != null || o.s.kind === "rest") continue;
-    add.append(h("option", { value: String(p) }, "D" + (p + 1) + " " + SHIFTS[p] + (o.date ? ", " + fmt(o.date) : "") + ": " + txt(h("i", { html: o.s.title }))));
+    add.append(h("option", { value: String(p) }, "D" + (p + 1) + " " + shiftAt(inst, p) + (o.date ? ", " + fmt(o.date) : "") + ": " + txt(h("i", { html: o.s.title }))));
   }
   add.append(h("option", { value: "own" }, "My own session (write it)"));
   add.addEventListener("change", () => {
@@ -3023,7 +3144,7 @@ function moveCard(slot, bare) {
     ui.flash = txt(h("i", { html: other.s.title })) + " added as a second session on D" + (d + 1) + ". D" + (p + 1) + (other.date ? " (" + fmt(other.date) + ")" : "") + " is now a rest day.";
     render(); window.scrollTo(0, 0);
   });
-  const moved = permOf(inst) !== ID10 || extrasOf(inst).length > 0;
+  const moved = isMoved(inst) || extrasOf(inst).length > 0;
   const inner = h("div", { class: (bare ? "" : "refbody ") + "stack" }, bare ? h("h3", { text: "Move or add a session" }) : null,
       h("p", { class: "small", text: "Swap this day with any other day in " + inst.iid + ", rest days included (recalled to work, shifts changed). Test-week days stay put. Logs stay with each session. Quicker: hold a session in the strip at the top and drag it to another day." }), sel,
       h("p", { class: "small", text: "Or do two sessions today: pull one in from another day of " + inst.iid + " (that day turns rest), or write your own extra session." }), add,
@@ -3043,7 +3164,7 @@ function restBlock(slot) {
   const notes = h("textarea", { class: "in", placeholder: "Niggles, sleep after nights" }); notes.value = (doc && doc.notes) || "";
   notes.addEventListener("input", () => setVal(slot, "$notes", notes.value));
   return h("div", { class: "stack" },
-    h("div", { class: "meta", text: slot.freed != null ? slot.s.src + ". This day is free: swap something into it if you like." : (slot.s.src || "Your rule") + (slot.moved && slot.ov == null ? " · moved here from D" + (slot.t + 1) : " · D6 and D7 rest every cycle") }),
+    h("div", { class: "meta", text: slot.freed != null ? slot.s.src + ". This day is free: swap something into it if you like." : (slot.s.src || "Your rule") + (slot.moved && slot.ov == null ? " · moved here from D" + (homeOf(slot) + 1) : slot.inst.pat ? "" : " · D6 and D7 rest every cycle") }),
     h("div", { class: "card stack" },
       h("p", { class: "small", text: "No training. Optional recovery work only (SASR): foam roller, trigger point, stretching, cold water, massage. Sleep after nights comes first. SF's day-7 option: 40 min stretching (cool-down holds 10-30 sec) and the lower back block." }),
       h("div", { class: "flds" }, f("r:sleep", "Sleep hrs", "decimal"), f("r:sore", "Soreness 1-10", "numeric"), f("r:bw", "Body kg", "decimal")),
@@ -3055,7 +3176,7 @@ function navRow(slot) {
     if (slot.date && isISO(S.a1Start)) ui.sel = { date: fromNum(dnum(slot.date) + delta) };
     else {
       let i = slot.inst.i != null ? slot.inst.i : 0, d = slot.d + delta;
-      if (d < 0) { i--; d = 9; } if (d > 9) { i++; d = 0; }
+      if (d < 0) { i--; d = lenOf(SCHED.seq[i]) - 1; } if (d >= lenOf(SCHED.seq[Math.max(0, i)])) { i++; d = 0; }
       if (i < 0 || i >= SCHED.seq.length) return;
       ui.sel = { iid: SCHED.seq[i].iid, d };
     }
@@ -3088,7 +3209,7 @@ function agRow(sl) {
   const f = famOf(sl.s), go = () => { ui.tab = "today"; ui.fromCycle = null; ui.sel = { date: sl.date }; render(); window.scrollTo(0, 0); };
   return h("button", { type: "button", class: "agrow", onclick: go },
     f ? h("span", { class: "mk", style: "--kc:var(--k-" + f[0] + ")", text: f[1], title: f[2] }) : h("span"),
-    h("div", null, h("div", { class: "tt", html: sl.s.title }), h("div", { class: "pl", text: fmt(sl.date) + " · " + (sl.gap ? "Gap" : sl.inst.iid + " D" + (sl.d + 1)) + (sl.extra ? " · second session" : "") + " · " + SHIFTS[sl.d] })),
+    h("div", null, h("div", { class: "tt", html: sl.s.title }), h("div", { class: "pl", text: fmt(sl.date) + " · " + (sl.gap ? "Gap" : sl.inst.iid + " D" + (sl.d + 1)) + (sl.extra ? " · second session" : "") + " · " + shiftAt(sl.inst, sl.d) })),
     h("span", { class: "go", text: "›" }));
 }
 function agenda() {
@@ -3118,8 +3239,8 @@ function legend() {
     h("span", { role: "listitem" }, h("span", { class: "mk r", text: "R" }), "Rest"));
 }
 function mini(inst) {
-  const today = todayISO(), row = h("div", { class: "mini", "aria-hidden": "true" });
-  for (let p = 0; p < 10; p++) {
+  const today = todayISO(), row = h("div", { class: "mini", style: lenOf(inst) === 10 ? null : "--n:" + Math.max(lenOf(inst), 5), "aria-hidden": "true" });
+  for (let p = 0; p < lenOf(inst); p++) {
     const sl = resolve(inst, p), f = famOf(sl.s);
     row.append(h("span", { class: "mk" + (f ? "" : " r") + (f && slotDone(sl) ? " on" : "") + (sl.date === today ? " now" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, text: f ? f[1] : "" }));
   }
@@ -3141,10 +3262,10 @@ function viewPlan(v) {
     const g = h("div", { class: "phase" + (name.indexOf("Phase B") === 0 ? " B" : "") }, h("h2", { text: name }));
     list.forEach(inst => {
       const tpl = CYC[inst.tpl], td = trainingDays(inst), done = td.filter(d => isDoneT(inst, d)).length;
-      const rng = inst.start ? fmt(inst.start, { weekday: undefined }) + " to " + fmt(fromNum(dnum(inst.start) + 9), { weekday: undefined }) : "";
+      const rng = inst.start ? fmt(inst.start, { weekday: undefined }) + " to " + fmt(fromNum(endN(inst)), { weekday: undefined }) : "";
       g.append(h("button", { type: "button", class: "cyrow " + tpl.phase + (inst.iid.charAt(0) === "H" ? " H" : "") + (inst.iid === nowId ? " now" : ""), onclick: () => { ui.cycle = inst.iid; render(); window.scrollTo(0, 0); } },
         h("div", { class: "id", text: inst.iid }),
-        h("div", null, h("div", { class: "t", html: tpl.label + (inst.iid !== inst.tpl ? " · repeats " + inst.tpl : "") }), h("div", { class: "d", html: (rng ? rng + " · " : "") + tpl.sub + (permOf(inst) !== ID10 ? " · <b>days moved</b>" : "") })),
+        h("div", null, h("div", { class: "t", html: tpl.label + (inst.redo ? " · again from the start" : inst.iid !== inst.tpl ? " · repeats " + inst.tpl : "") }), h("div", { class: "d", html: (rng ? rng + " · " : "") + tpl.sub + (inst.cut ? " · <b>cut short by the new roster</b>" : "") + (isMoved(inst) ? " · <b>days moved</b>" : "") })),
         h("div", null, h("div", { class: "bar" }, h("i", { style: "width:" + Math.round(100 * done / Math.max(1, td.length)) + "%" })), h("div", { class: "cnt", text: done + "/" + td.length })),
         mini(inst)));
     });
@@ -3157,16 +3278,17 @@ function viewCycle(v) {
   const inst = SCHED.by[ui.cycle], tpl = CYC[inst.tpl], isB = tpl.phase === "B";
   const box = h("div", { class: "stack fade" + (isB ? " B" : "") });
   box.append(h("button", { class: "back", type: "button", onclick: () => { ui.cycle = null; render(); } }, "‹ All cycles"));
-  box.append(h("div", null, h("h1", { text: "Cycle " + inst.iid }), h("div", { class: "meta", html: tpl.label + " · " + tpl.sub + (inst.start ? " · " + fmt(inst.start) + " to " + fmt(fromNum(dnum(inst.start) + 9)) : "") })));
-  if (inst.iid !== inst.tpl) box.append(h("div", { class: "banner info", text: "Hold cycle: runs the " + inst.tpl + " sessions again." }));
+  box.append(h("div", null, h("h1", { text: "Cycle " + inst.iid }), h("div", { class: "meta", html: tpl.label + " · " + tpl.sub + (inst.start ? " · " + fmt(inst.start) + " to " + fmt(fromNum(endN(inst))) : "") })));
+  if (inst.pat) box.append(rosterNote(inst));
+  if (inst.iid !== inst.tpl) box.append(h("div", { class: "banner info", text: (inst.redo ? "Your roster changed early in " + inst.tpl + ", so this cycle runs it again from the start." : "Hold cycle: runs the " + inst.tpl + " sessions again.") }));
   if (tpl.note) box.append(h("div", { class: "banner " + (isB ? "blue" : "info"), html: tpl.note }));
   const list = h("div", { class: "card dlist" });
-  for (let d = 0; d < 10; d++) {
+  for (let d = 0; d < lenOf(inst); d++) {
     const sl = resolve(inst, d), s = sl.s, rest = s.kind === "rest", done = slotDone(sl), f = famOf(s);
     const sd = LOGS[sl.key] && LOGS[sl.key].sub, aw = awayOf(sl.date);
-    const mv = (aw ? "<b>Away" + (aw.label ? " (" + esc(aw.label) + ")" : "") + ".</b> " : "") + (sd ? "<b>" + (sd.type === "Rest / recovery" ? "Rested" + (sd.notes ? ": " + esc(sd.notes.length > 40 ? sd.notes.slice(0, 40) + "…" : sd.notes) : "") : "Did instead: " + esc(sd.what || sd.type || "other")) + ".</b> " : "") + (sl.adj ? "<b>Adjusted to step " + (sl.lad.lvl + 1) + ".</b> " : "") + (sl.moved && sl.ov == null ? "<b>Moved from D" + (sl.t + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
+    const mv = (aw ? "<b>Away" + (aw.label ? " (" + esc(aw.label) + ")" : "") + ".</b> " : "") + (sd ? "<b>" + (sd.type === "Rest / recovery" ? "Rested" + (sd.notes ? ": " + esc(sd.notes.length > 40 ? sd.notes.slice(0, 40) + "…" : sd.notes) : "") : "Did instead: " + esc(sd.what || sd.type || "other")) + ".</b> " : "") + (sl.adj ? "<b>Adjusted to step " + (sl.lad.lvl + 1) + ".</b> " : "") + (sl.moved && sl.ov == null ? "<b>Moved from D" + (homeOf(sl) + 1) + ".</b> " : "") + ((s.edits && s.edits.length) || s.finEdited ? "<b>Edited.</b> " : "");
     list.append(h("button", { type: "button", class: "drow" + (rest ? " rest" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, onclick: () => { ui.tab = "today"; ui.fromCycle = inst.iid; ui.sel = sl.date && isISO(S.a1Start) ? { date: sl.date } : { iid: inst.iid, d }; render(); window.scrollTo(0, 0); } },
-      h("div", { class: "dn" }, "D" + (d + 1), h("small", { text: sl.date ? fmt(sl.date, { weekday: undefined }) : SHIFTS[d] })),
+      h("div", { class: "dn" }, "D" + (d + 1), h("small", { text: sl.date ? fmt(sl.date, { weekday: undefined }) : shiftAt(inst, d) })),
       h("div", null, h("div", { class: "tt", html: rest ? "Rest" : s.title }), h("div", { class: "pl", html: mv + (rest ? (s.src || "") : (sl.ov != null ? "Test week overlay" : renamePlan(s.plan) + (s.fin ? " · <b>+ " + esc(s.fin.title) + "</b>" : ""))) })),
       rest ? h("span") : h("span", { class: "ck" + (done ? " on" : ""), "aria-label": done ? "Done" : "Not done" })));
     extraSlots(sl).forEach(x => {
@@ -3178,13 +3300,13 @@ function viewCycle(v) {
     });
   }
   box.append(list);
-  if ((permOf(inst) !== ID10 || extrasOf(inst).length) && !readOnly) box.append(h("button", { class: "btn ghost", type: "button", onclick: () => { S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); render(); } }, "Put " + inst.iid + " back as planned"));
+  if ((isMoved(inst) || extrasOf(inst).length) && !readOnly) box.append(h("button", { class: "btn ghost", type: "button", onclick: () => { S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); render(); } }, "Put " + inst.iid + " back as planned"));
   if (tpl.dropped) box.append(h("p", { class: "small", html: "<b>Not run from the source this cycle:</b> " + tpl.dropped }));
   // review
   const R = REV[inst.iid] || { iid: inst.iid, v: {} };
   const td = trainingDays(inst), done = td.filter(d => isDoneT(inst, d)).length;
   const fld = lab => { const i = h("input", { class: "in", inputmode: modeFor(lab), value: R.v[lab] || "" }); i.addEventListener("input", () => { if (readOnly) return; const r = REV[inst.iid] || (REV[inst.iid] = { iid: inst.iid, v: {} }); r.v[lab] = i.value; r.updatedAt = Date.now(); queue("reviews/" + inst.iid, r); }); return h("label", { class: "f" }, lab, i); };
-  box.append(h("div", { class: "card stack" }, h("h2", { text: "Cycle review" }), h("p", { class: "small", text: "Sessions done: " + done + " of " + td.length + ". Fill in on D10. SASR: record results to see progress and catch overtraining." }),
+  box.append(h("div", { class: "card stack" }, h("h2", { text: "Cycle review" }), h("p", { class: "small", text: "Sessions done: " + done + " of " + td.length + ". Fill in on " + (lenOf(inst) === 10 ? "D10" : "the last day") + ". SASR: record results to see progress and catch overtraining." }),
     h("div", { class: "flds" }, ["Body weight (D10)", "Best session", "Worst session", "Niggles", "Change for next cycle"].map(fld))));
   v.append(box);
 }
@@ -3296,7 +3418,7 @@ const LIFTS = (() => {
   return set;
 })();
 function logsSorted() { return Object.values(LOGS).filter(x => x && x.date).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0); }
-function bmVal(key, k) { const d = LOGS[key]; if (!d) return ""; return d.v && d.v[k] != null && d.v[k] !== "" ? String(d.v[k]) : ""; }
+function bmVal(key, k) { const rk = String(key).replace("_D", "R_D"), d = LOGS[rk] && LOGS[rk].v && LOGS[rk].v[k] ? LOGS[rk] : LOGS[key]; if (!d) return ""; return d.v && d.v[k] != null && d.v[k] !== "" ? String(d.v[k]) : ""; }
 /* ---------------- TRG fitness test: best logged result against each standard (user's call 22 Dec 2026) ---------------- */
 const TESTS = [["march", "5km march, 20kg pack, walking", "Under 40:00"], ["pull", "Pull-ups in a vest", "3"], ["hang", "Dead hang in a vest", "30 sec"], ["dl", "Deadlift", "75kg"],
   ["brick", "Brick dive, boots and overalls", "Complete"], ["tread", "Tread water, boots and overalls", "A couple of minutes"], ["uw", "15m underwater, boots and overalls", "Complete"],
@@ -3378,60 +3500,63 @@ const PGS = [["test", "Test"], ["str", "Strength"], ["run", "Cardio"], ["reps", 
 // Away days, test week overlay days and rest days are left out. A fully logged session counts even before it's marked done.
 // S.coach = { off: {rule: 1}, lim: {type: days}, snooze: {id: date}, open: {id: {t, since}}, log: [{ id, t, since, closed, k, was }] }
 const RTYPES = [["str1", "Strength 1", 15], ["run", "Runs", 10], ["str2", "Strength 2", 15], ["swim", "Swims", 15], ["gpp", "Circuits", 20], ["march", "Pack marches", 14], ["ph", "Push-ups and heaves", 15]];
-const typeOf = (s, t) => s.kind === "str" ? (t === 0 ? "str1" : "str2") : { run: "run", swim: "swim", gpp: "gpp", ph: "ph", elc: "march" }[s.kind] || "";
+const typeOf = (s, t) => s.kind === "str" ? (t % 10 === 0 ? "str1" : "str2") : { run: "run", swim: "swim", gpp: "gpp", ph: "ph", elc: "march" }[s.kind] || "";
 const SHIFTN = { DAY: "Day shift", ARVO: "Arvo shift", NIGHT: "Night shift", OFF: "Days off" };
 function reviewStats(from) {
   const today = todayISO(), T = {}, W = {}; let due = 0;
-  if (isISO(S.a1Start)) SCHED.seq.forEach(inst => { if (!inst.start || inst.start > today) return; for (let p = 0; p < 10; p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today || (from && sl.date < from) || sl.ov != null || awayOf(sl.date)) continue;
+  if (isISO(S.a1Start)) SCHED.seq.forEach(inst => { if (!inst.start || inst.start > today) return; for (let p = 0; p < lenOf(inst); p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today || (from && sl.date < from) || sl.ov != null || awayOf(sl.date)) continue;
     [sl].concat(extraSlots(sl)).forEach(x => { if (!x.s || x.s.kind === "rest" || x.custom) return; const ok = slotDone(x) || !!loggedFull(x); if (sl.date === today && !ok) return; due++;
-      const w = W[SHIFTS[p]] = W[SHIFTS[p]] || { due: 0, done: 0 }; w.due++; if (ok) w.done++; const k = typeOf(CYC[inst.tpl].days[x.t] || x.s, x.t); if (!k) return; const e = T[k] = T[k] || { due: 0, done: 0, last: "" }; e.due++; if (ok) e.done++; }); } });
+      const sh = shiftAt(inst, p), w = W[sh] = W[sh] || { due: 0, done: 0 }; w.due++; if (ok) w.done++; const k = typeOf(tplS(inst, x), x.t); if (!k) return; const e = T[k] = T[k] || { due: 0, done: 0, last: "" }; e.due++; if (ok) e.done++; }); } });
   // last time each type was done, away days included
-  if (isISO(S.a1Start)) SCHED.seq.forEach(inst => { if (inst.start && inst.start <= today) for (let p = 0; p < 10; p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today) continue; [sl].concat(extraSlots(sl)).forEach(x => { const k = x.s && !x.custom && typeOf(CYC[inst.tpl].days[x.t] || x.s, x.t); if (k && T[k] && (slotDone(x) || loggedFull(x)) && sl.date > T[k].last) T[k].last = sl.date; }); } });
+  if (isISO(S.a1Start)) SCHED.seq.forEach(inst => { if (inst.start && inst.start <= today) for (let p = 0; p < lenOf(inst); p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today) continue; [sl].concat(extraSlots(sl)).forEach(x => { const k = x.s && !x.custom && typeOf(tplS(inst, x), x.t); if (k && T[k] && (slotDone(x) || loggedFull(x)) && sl.date > T[k].last) T[k].last = sl.date; }); } });
   Object.keys(T).forEach(k => { T[k].ago = T[k].last ? dnum(today) - dnum(T[k].last) : dnum(today) - dnum(S.a1Start); }); return { T, W, due };
 }
-const shiftRate = (R, p) => { const w = R.W[SHIFTS[p]]; return w && w.due >= 4 ? w.done / w.due : null; };
+const tplS = (inst, x) => x.t != null && x.t < 100 ? tday(CYC[inst.tpl], x.t) : x.s;
+const shiftRate = (R, inst, p) => { const w = R.W[shiftAt(inst, p)]; return w && w.due >= 4 ? w.done / w.due : null; };
 // the next cycle still laid out as the program has it, or as you've left it: where does a session type sit?
-function nextOf(k) { const n0 = dnum(todayISO()); for (let n = n0; n < n0 + 40; n++) { const sl = slotFor(fromNum(n)); if (!sl || sl.after) return null; if (sl.before || !sl.s || sl.s.kind === "rest" || sl.ov != null || slotDone(sl) || loggedFull(sl)) continue; if (typeOf(CYC[sl.inst.tpl].days[sl.t] || sl.s, sl.t) === k) return sl; } return null; }
-const posKind = (inst, k) => { for (let p = 0; p < 10; p++) { const sl = resolve(inst, p); if (sl.ov == null && sl.s && sl.s.kind !== "rest" && typeOf(CYC[inst.tpl].days[sl.t], sl.t) === k) return p; } return -1; };
+function nextOf(k) { const n0 = dnum(todayISO()); for (let n = n0; n < n0 + 40; n++) { const sl = slotFor(fromNum(n)); if (!sl || sl.after) return null; if (sl.before || !sl.s || sl.s.kind === "rest" || sl.ov != null || slotDone(sl) || loggedFull(sl)) continue; if (typeOf(tplS(sl.inst, sl), sl.t) === k) return sl; } return null; }
+const posKind = (inst, k) => { for (let p = 0; p < lenOf(inst); p++) { const sl = resolve(inst, p); if (sl.ov == null && sl.s && sl.s.kind !== "rest" && typeOf(tplS(inst, sl), sl.t) === k) return p; } return -1; };
 // how badly each session type is needed: share missed, overdue, and test items not met yet
 function needFn(R) {
   const rows = testRows(), st = id => (rows.find(x => x.id === id) || {}).st, sw = swimPace(rows), safe = st("swim") === "met" || (sw && sw < 3.4);
   return k => { const e = R.T[k]; if (!e || !e.due) return null; return 1 - e.done / e.due + (e.ago > limOf(k) ? .3 : 0) + (k === "march" && st("march") !== "met" && !S.testPassed ? .6 : k === "swim" && !safe ? .5 : k === "ph" ? .15 : k === "run" ? .1 : 0); };
 }
 const swimPace = rows => { const m = /^(\d+:\d\d) per 100m/.exec((rows.find(x => x.id === "swim") || {}).t || ""); return m ? parseTime(m[1]) : null; };
-const limOf = k => { const x = num((S.coach.lim || {})[k]); return x > 0 ? x : RTYPES.find(q => q[0] === k)[2]; };
+const limOf = k => { const x = num((S.coach.lim || {})[k]); return x > 0 ? x : limDef(k); };
+// a longer roster spaces sessions further apart. The march limit comes from a study, so it stays
+const limDef = k => { const d = RTYPES.find(q => q[0] === k)[2], hit = isISO(S.a1Start) ? SCHED.at[dnum(todayISO())] : null, n = hit && !hit[0].cut ? hit[0].len : 10; return k === "march" || n <= 10 ? d : Math.round(d * n / 10); };
 // swap the session you most need out of the shift you miss, for the one that can best afford it
 function layoutIdea(R) {
   const today = todayISO(), need = needFn(R), inst = SCHED.seq.find(x => CYC[x.tpl].phase === "A" && x.start && x.start > today && posKind(x, "march") >= 0 && posKind(x, "swim") >= 0); if (!inst) return null;
-  const opts = []; ["march", "ph", "str2", "swim", "gpp"].forEach(a => { const na = need(a), pa = posKind(inst, a), ra = pa < 0 ? null : shiftRate(R, pa); if (na == null || ra == null || ra > .75) return;
-    ["swim", "gpp", "str2", "ph"].forEach(b => { if (a === b) return; const nb = need(b), pb = posKind(inst, b), rb = pb < 0 ? null : shiftRate(R, pb); if (nb == null || rb == null || rb < ra + .2 || nb > na - .4) return; const prev = pb ? resolve(inst, pb - 1) : null, pk = prev && prev.s && prev.s.kind !== "rest" ? typeOf(CYC[inst.tpl].days[prev.t], prev.t) : ""; opts.push({ a, b, pa, pb, ra, rb, pk, score: na - nb - (pk === "run" ? .3 : pk === "str2" ? .1 : 0) }); }); });
+  const opts = []; ["march", "ph", "str2", "swim", "gpp"].forEach(a => { const na = need(a), pa = posKind(inst, a), ra = pa < 0 ? null : shiftRate(R, inst, pa); if (na == null || ra == null || ra > .75) return;
+    ["swim", "gpp", "str2", "ph"].forEach(b => { if (a === b) return; const nb = need(b), pb = posKind(inst, b), rb = pb < 0 ? null : shiftRate(R, inst, pb); if (nb == null || rb == null || rb < ra + .2 || nb > na - .4) return; const prev = pb ? resolve(inst, pb - 1) : null, pk = prev && prev.s && prev.s.kind !== "rest" ? typeOf(tplS(inst, prev), prev.t) : ""; opts.push({ inst, a, b, pa, pb, ra, rb, pk, score: na - nb - (pk === "run" ? .3 : pk === "str2" ? .1 : 0) }); }); });
   return opts.sort((x, y) => y.score - x.score)[0] || null;
 }
-function layoutTargets(o) { const today = todayISO(); return SCHED.seq.filter(inst => { if (CYC[inst.tpl].phase !== "A" || !inst.start || dnum(inst.start) + 9 <= dnum(today)) return false; const a = posKind(inst, o.a), b = posKind(inst, o.b); if (a !== o.pa || b !== o.pb) return false; return slotDate(inst, a) > today && slotDate(inst, b) > today && ![a, b].some(p => slotDone(resolve(inst, p))); }); }
+function layoutTargets(o) { const today = todayISO(); return SCHED.seq.filter(inst => { if (CYC[inst.tpl].phase !== "A" || !inst.start || endN(inst) <= dnum(today)) return false; const a = posKind(inst, o.a), b = posKind(inst, o.b); if (a !== o.pa || b !== o.pb) return false; return slotDate(inst, a) > today && slotDate(inst, b) > today && ![a, b].some(p => slotDone(resolve(inst, p))); }); }
 const tName = k => (RTYPES.find(x => x[0] === k) || [])[1], one = { march: "pack march", ph: "push-up and heave day", str2: "Strength 2", str1: "Strength 1", swim: "swim", gpp: "circuit", run: "run" };
 const barRow = (l, a, b, col) => h("div", { class: "sbar" }, h("span", { text: l }), h("span", { class: "sbt" }, h("i", { style: "width:" + Math.round(100 * a / Math.max(1, b)) + "%;background:" + col })), h("b", { text: a + " of " + b }));
 const CRULES = [["layout", "Moving sessions to the days you train", "Looks at your record on each shift"], ["missed", "Catching up a missed session", "Swaps it with one that can wait, later in the same cycle"], ["gap", "Long gaps", "Uses the limits below"], ["march", "5km march target", "Until you're under 40:00"],
   ["test", "Untested items", "Points to the next session where you can try one"], ["ladder", "Repeats you've already done", "When a held run or march keeps you off the next kind"], ["lift", "Lifts that stall", "Four sessions without a better estimate"], ["reps", "Push-up fade", "Last set 60% of the first, or less"], ["pace", "Run pacing", "Last rep 12% slower than the first, or worse"], ["rest", "Too many days in a row", "More than 8, the most the program runs"]];
-const isLegs = k => k === "str1" || k === "str2" || k === "run", slT = sl => sl && sl.s && sl.s.kind !== "rest" && !sl.custom && sl.inst && CYC[sl.inst.tpl] ? typeOf(CYC[sl.inst.tpl].days[sl.t] || sl.s, sl.t) : "";
+const isLegs = k => k === "str1" || k === "str2" || k === "run", slT = sl => sl && sl.s && sl.s.kind !== "rest" && !sl.custom && sl.inst && CYC[sl.inst.tpl] ? typeOf(tplS(sl.inst, sl), sl.t) : "";
 const dayN = (iso, n) => fromNum(dnum(iso) + n), okS = sl => !!sl && (slotDone(sl) || !!loggedFull(sl)), nice = iso => iso === todayISO() ? "today" : iso === dayN(todayISO(), 1) ? "tomorrow" : "on " + fmt(iso), Cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const openDay = iso => () => { ui.tab = "today"; ui.fromCycle = null; ui.sel = { date: iso }; render(); window.scrollTo(0, 0); };
 function streakTo(iso) { let n = 0; for (let k = 1; k < 40; k++) { const sl = slotFor(dayN(iso, -k)); if (!sl || sl.before || !sl.s) break; const x = LOGS[sl.key]; if (sl.s.kind === "rest" ? !(x && x.sub && x.sub.type !== SUB_REST) : !(okS(sl) || (x && x.sub && x.sub.type !== SUB_REST && (x.sub.what || x.sub.type)))) break; n++; } return n; }
 // where a test item fits: the next session of a type that suits it
 const TRY = { hang: ["str1", "str2", "ph"], brick: ["swim"], uw: ["swim"], swim: ["swim"], tread: ["swim"], dl: ["str2"], pull: ["ph", "str1"], march: ["march"] }, TRYT = { hang: "the dead hang in the vest, 30 seconds", brick: "a brick dive in boots and overalls", uw: "15m underwater in boots and overalls", swim: "one timed 100m in boots and overalls", tread: "treading water in boots and overalls", dl: "a 75kg deadlift", pull: "3 pull-ups in the vest" };
 function coachItems(R) {
-  const out = [], C = S.coach, today = todayISO(), L = logsSorted(), dt = testDays(), testOn = !S.testPassed && dt != null && dt >= 0, need = needFn(R), frac = p => { const w = R.W[SHIFTS[p]]; return w.done + " of " + w.due; };
-  const add = (rule, id, t, w, b, f, x) => { if (!(C.off || {})[rule]) out.push(Object.assign({ rule, id, t, w, b, f }, x)); }, on = p => SHIFTS[p] === "OFF" ? "days off" : SHIFTN[SHIFTS[p]].toLowerCase() + " days";
+  const out = [], C = S.coach, today = todayISO(), L = logsSorted(), dt = testDays(), testOn = !S.testPassed && dt != null && dt >= 0, need = needFn(R), frac = sh => { const w = R.W[sh]; return w.done + " of " + w.due; };
+  const add = (rule, id, t, w, b, f, x) => { if (!(C.off || {})[rule]) out.push(Object.assign({ rule, id, t, w, b, f }, x)); }, on = sh => sh === "OFF" ? "days off" : SHIFTN[sh].toLowerCase() + " days";
   // a rest that's due comes first
   const now = slotFor(today), st = now && !now.before && !now.after ? streakTo(today) : 0;
-  if (now && now.inst && now.s && now.s.kind !== "rest" && !okS(now) && st > 8) { let q = -1; for (let p = now.d + 1; p < 10; p++) { const o = resolve(now.inst, p); if (o.ov == null && o.s.kind === "rest") { q = p; break; } }
+  if (now && now.inst && now.s && now.s.kind !== "rest" && !okS(now) && st > 8) { let q = -1; for (let p = now.d + 1; p < lenOf(now.inst); p++) { const o = resolve(now.inst, p); if (o.ov == null && o.s.kind === "rest") { q = p; break; } }
     add("rest", "rest", "Take today off", "You've trained " + st + " days in a row. The program never runs more than 8." + (q >= 0 ? "" : " There's no rest day left in this cycle to swap."), q >= 0 ? "Swap today with the rest " + nice(slotDate(now.inst, q)) : "", () => moveIt(now.inst, now.d, q)); }
   // a session missed this cycle that matters more than one still to come
   if (now && now.inst && SCHED.by[now.inst.iid]) { const inst = now.inst; let best = null;
     for (let p = 0; p < now.d; p++) { const x = resolve(inst, p), k = slT(x), nx = k && need(k); if (!k || x.ov != null || okS(x) || awayOf(x.date) || nx == null || x.date >= dayN(today, -1)) continue; // yesterday may just not be ticked yet
-      for (let q = now.d; q < 10; q++) { const y = resolve(inst, q), ky = slT(y), ny = ky && need(ky); if (!ky || ky === k || y.ov != null || okS(y) || awayOf(y.date) || ny == null || ny > nx - .3) continue; const sc = nx - ny + (shiftRate(R, q) || .5) * .5; if (!best || sc > best.sc) best = { sc, p, q, k, ky, x, y }; } }
+      for (let q = now.d; q < lenOf(inst); q++) { const y = resolve(inst, q), ky = slT(y), ny = ky && need(ky); if (!ky || ky === k || y.ov != null || okS(y) || awayOf(y.date) || ny == null || ny > nx - .3) continue; const sc = nx - ny + (shiftRate(R, inst, q) || .5) * .5; if (!best || sc > best.sc) best = { sc, p, q, k, ky, x, y }; } }
     if (best) add("missed", "missed:" + best.x.key, "Catch up the " + one[best.k] + " " + nice(best.y.date), "It was due " + fmt(best.x.date) + ". The " + one[best.ky] + " can best afford to drop out this cycle.", "Swap them", () => moveIt(inst, best.p, best.q), { key: best.x.key }); }
   const o = layoutIdea(R); if (o) { const to = layoutTargets(o); if (to.length) add("layout", "layout:" + o.a, "Move the " + one[o.a] + " to D" + (o.pb + 1) + " and the " + one[o.b] + " to D" + (o.pa + 1),
-    "You've done " + frac(o.pb) + " sessions on " + on(o.pb) + " and " + frac(o.pa) + " on " + on(o.pa) + ". The " + one[o.a] + " matters more right now." + (o.pk === "str2" && o.a === "march" ? " Strength 2 is the day before, so go lighter on the deadlift and lunge ahead of a time-target march." : ""),
+    "You've done " + frac(shiftAt(o.inst, o.pb)) + " sessions on " + on(shiftAt(o.inst, o.pb)) + " and " + frac(shiftAt(o.inst, o.pa)) + " on " + on(shiftAt(o.inst, o.pa)) + ". The " + one[o.a] + " matters more right now." + (o.pk === "str2" && o.a === "march" ? " Strength 2 is the day before, so go lighter on the deadlift and lunge ahead of a time-target march." : ""),
     "Swap them in " + (to.length === 1 ? to[0].iid : "the next " + to.length + " cycles"), () => { const was = clone(S.moves || {}), lg = clone(S.coach), e = R.T[o.a]; to.forEach(i => swapDays(i, o.pa, o.pb)); setCoach(c => { delete c.open["layout:" + o.a]; c.log.push({ id: "layout", t: Cap(one[o.a]) + " moved to D" + (o.pb + 1), since: today, closed: today, k: o.a, was: [e.done, e.due] }); }); render(); toast("Swapped from " + to[0].iid + " to " + to[to.length - 1].iid + ". You can still drag any day.", "Undo", () => { S.moves = was; S.coach = lg; queueSettings(); render(); toast("Put back as it was."); }); }); }
   const m = L.map(x => ({ t: march5(x), kg: packKg(x) || 20, x })).filter(r => r.t && r.kg >= 20).sort((a, b) => a.t - b.t)[0];
   if (m && m.t >= 40 && testOn) { const nx = nextOf("march"); add("march", "march", "Find " + fmtMin(m.t - 40) + " on the 5km march", "Best is " + fmtMin(m.t) + " on " + fmt(m.x.date, { weekday: undefined }) + ". Under 40:00 takes about " + Math.ceil((m.t - 40) / 5 * 60) + " seconds off each km, with " + dt + " days left." + (nx ? " Next march: " + plain(nx.s.title) + " " + nice(nx.date) + "." : "")); }
@@ -3458,7 +3583,7 @@ function coachNow() {
     live.forEach(x => { if (!open[x.id]) { open[x.id] = { t: x.t, since: today }; ch = true; } });
     Object.keys(open).forEach(id => { if (ids[id]) return; const e = open[id], [kind, arg] = [id.split(":")[0], id.slice(id.indexOf(":") + 1)]; delete open[id]; ch = true; const row = testRows().find(r => r.id === arg), t = R.T[arg];
       const ok = kind === "gap" ? t && t.last >= e.since : kind === "test" ? row && row.st !== "none" : kind === "march" ? (testRows().find(r => r.id === "march") || {}).st === "met" : kind === "reps" ? true : kind === "missed" ? !!(LOGS[arg] && LOGS[arg].done) : false; if (ok) log.push({ id, t: kind === "test" ? Cap(e.t.replace(/^Try (a |one )?/, "")) : kind === "missed" ? "Caught up: " + plain((LOGS[arg] || {}).title || "") : e.t, since: e.since, closed: today }); });
-    let init = !!C.init; const inst = SCHED.seq.filter(x => CYC[x.tpl].phase === "A" && x.start > today && permOf(x) !== ID10 && posKind(x, "march") >= 0 && posKind(x, "march") !== 7);
+    let init = !!C.init; const inst = SCHED.seq.filter(x => CYC[x.tpl].phase === "A" && x.start > today && !x.pat && isMoved(x) && posKind(x, "march") >= 0 && posKind(x, "march") !== 7);
     if (!init) { init = true; ch = true; if (inst.length >= 3 && !C.log.some(x => x.id === "layout")) { const e = R.T.march || { done: 0, due: 0 }; log.push({ id: "layout", t: "Pack march moved to D" + (posKind(inst[0], "march") + 1), since: today, closed: today, k: "march", was: [e.done, e.due] }); } }
     if (ch) setCoach(c => { c.open = open; c.init = init; c.log = c.log.concat(log); });
   }
@@ -3489,8 +3614,8 @@ function todayCard(R) {
 }
 // one report per cycle, newest first
 function cycleReport(inst) {
-  const today = todayISO(), miss = [], end = dnum(inst.start) + 9; let due = 0, done = 0, away = 0;
-  for (let p = 0; p < 10; p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today || sl.ov != null) continue; [sl].concat(extraSlots(sl)).forEach(x => { if (!x.s || x.s.kind === "rest" || x.custom) return; const ok = okS(x); if (sl.date === today && !ok) return; if (awayOf(sl.date) && !ok) { away++; return; } due++; if (ok) done++; else miss.push(plain(x.s.title).split(":")[0]); }); }
+  const today = todayISO(), miss = [], end = endN(inst); let due = 0, done = 0, away = 0;
+  for (let p = 0; p < lenOf(inst); p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today || sl.ov != null) continue; [sl].concat(extraSlots(sl)).forEach(x => { if (!x.s || x.s.kind === "rest" || x.custom) return; const ok = okS(x); if (sl.date === today && !ok) return; if (awayOf(sl.date) && !ok) { away++; return; } due++; if (ok) done++; else miss.push(plain(x.s.title).split(":")[0]); }); }
   const inC = x => x.date >= inst.start && dnum(x.date) <= end, L = logsSorted(), I = L.filter(inC), lines = [];
   if (miss.length) lines.push(["Missed", miss.join(", ")]); if (away) lines.push(["Away", away + " session" + (away > 1 ? "s" : "") + " left out"]);
   const lf = LIFTS.map(n => { const a = I.map(x => logE1rm(x, n)).filter(Boolean), b = L.filter(x => x.date < inst.start).map(x => logE1rm(x, n)).filter(Boolean); if (!a.length || !b.length) return null; const u = Math.max.apply(null, a), w = Math.max.apply(null, b); return { n, u, d: u - w }; }).filter(x => x && x.d > .5).sort((a, b) => b.d - a.d).slice(0, 3);
@@ -3519,12 +3644,12 @@ function viewCoach(v) {
       h("h3", { text: "By session" }), h("div", null, RTYPES.filter(x => R.T[x[0]]).map(([k, n]) => barRow(n, R.T[k].done, R.T[k].due, "var(--k-" + ({ str1: "str", str2: "str", run: "run", swim: "swim", gpp: "gpp", march: "pack", ph: "gpp" })[k] + ")")))));
   }
   const cy = SCHED.seq.filter(i => i.start && i.start <= today).reverse();
-  if (cy.length) box.append(h("div", { class: "card stack" }, h("h2", { text: "Cycle reports" }), h("div", { class: "reps10" }, cy.map((i, n) => { const r = cycleReport(i), now = dnum(i.start) + 9 >= dnum(today); return h("details", { class: "crep", open: n === 0 }, h("summary", null, h("b", { text: i.iid }), h("span", { class: "small", text: now ? "This cycle, to " + fmt(fromNum(dnum(i.start) + 9), { weekday: undefined }) : fmt(i.start, { weekday: undefined }) + " to " + fmt(fromNum(dnum(i.start) + 9), { weekday: undefined }) }), h("b", { class: "prv", text: r.done + " of " + r.due })), r.lines.length ? h("dl", null, r.lines.map(([a, b]) => [h("dt", { text: a }), h("dd", { text: b })]).reduce((a, b) => a.concat(b), [])) : h("p", { class: "small", text: r.due ? "Nothing else logged yet." : "Nothing due yet." })); }))));
+  if (cy.length) box.append(h("div", { class: "card stack" }, h("h2", { text: "Cycle reports" }), h("div", { class: "reps10" }, cy.map((i, n) => { const r = cycleReport(i), now = endN(i) >= dnum(today); return h("details", { class: "crep", open: n === 0 }, h("summary", null, h("b", { text: i.iid }), h("span", { class: "small", text: now ? "This cycle, to " + fmt(fromNum(endN(i)), { weekday: undefined }) : fmt(i.start, { weekday: undefined }) + " to " + fmt(fromNum(endN(i)), { weekday: undefined }) }), h("b", { class: "prv", text: r.done + " of " + r.due })), r.lines.length ? h("dl", null, r.lines.map(([a, b]) => [h("dt", { text: a }), h("dd", { text: b })]).reduce((a, b) => a.concat(b), [])) : h("p", { class: "small", text: r.due ? "Nothing else logged yet." : "Nothing due yet." })); }))));
   if (!readOnly) {
-    const lim = RTYPES.map(([k, n, d]) => { const i = h("input", { class: "in", inputmode: "numeric", autocomplete: "off", value: num(S.coach.lim[k]) > 0 ? S.coach.lim[k] : "", placeholder: String(d), "aria-label": n + ", days before a gap is flagged" }); i.addEventListener("input", () => setCoach(c => { if (num(i.value) > 0) c.lim[k] = num(i.value); else delete c.lim[k]; })); return h("label", { class: "limr" }, h("span", { text: n }), i, h("span", { class: "small", text: "days" })); });
+    const lim = RTYPES.map(([k, n, d]) => { const i = h("input", { class: "in", inputmode: "numeric", autocomplete: "off", value: num(S.coach.lim[k]) > 0 ? S.coach.lim[k] : "", placeholder: String(limDef(k)), "aria-label": n + ", days before a gap is flagged" }); i.addEventListener("input", () => setCoach(c => { if (num(i.value) > 0) c.lim[k] = num(i.value); else delete c.lim[k]; })); return h("label", { class: "limr" }, h("span", { text: n }), i, h("span", { class: "small", text: "days" })); });
     const sw = CRULES.map(([k, n, t]) => { const b = h("button", { type: "button", class: "tog ck2", "aria-label": n, "aria-pressed": String(!S.coach.off[k]) }, S.coach.off[k] ? "" : "✓"); b.addEventListener("click", () => { const on = !!S.coach.off[k]; setCoach(c => { if (on) delete c.off[k]; else c.off[k] = 1; }); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✓" : ""; }); return h("label", { class: "row", style: "flex-wrap:nowrap" }, b, h("span", { style: "font-size:15px" }, n, h("span", { class: "small", style: "display:block", text: t }))); });
     const d = h("details", { class: "ref", open: !!ui.coachSet }, h("summary", { text: "How it decides, and your settings" }), h("div", { class: "refbody stack" }, h("p", { class: "small", text: "Every suggestion is a fixed rule run on your log. Nothing leaves this device to work them out. Switch off any you don't want." }), sw, h("h3", { text: "Flag a gap after" }), h("div", { class: "lims" }, lim),
-      h("p", { class: "small", text: "The pack march limit follows Orr et al. (2021): one load carriage session every 10 to 14 days. The other limits and cut-offs come from this program's 10-day cycle, not from a study." })));
+      h("p", { class: "small", text: "The pack march limit follows Orr et al. (2021): one load carriage session every 10 to 14 days. The other limits and cut-offs come from this program's 10-day cycle, not from a study." + (limDef("run") !== 10 ? " They stretch with your longer roster." : "") })));
     d.addEventListener("toggle", () => { if (ui.coachSet && !d.open) { ui.coachSet = false; render(); } else ui.coachSet = d.open; }); box.append(d);
   }
 }
@@ -3572,7 +3697,7 @@ function pgStr(box) {
     if (!kn.some(o => o.n === ui.lift)) ui.lift = kn[0].n;
     const L = ui.lift, item = kn.find(o => o.n === L), rmOk = liftsAll().indexOf(L) >= 0 && item.unit === "kg", est = rmOk && ui.liftView === "e1rm";
     const val = x => item.unit === "cm" ? num((x.v || {})["str:" + L + ":cm"]) : wtOf(x, L);
-    const pts = logsSorted().filter(x => x.v && val(x)).map(x => ({ x: fmt(x.date, { weekday: undefined }), y: est ? logE1rm(x, L) : val(x), sub: x.iid ? x.iid + " D" + x.day : "" })).filter(pt => pt.y);
+    const pts = logsSorted().filter(x => x.v && val(x)).map(x => ({ x: fmt(x.date, { weekday: undefined }), y: est ? logE1rm(x, L) : val(x), sub: x.iid ? dayLab(x) : "" })).filter(pt => pt.y);
     let pick;
     if (kn.length <= 5) pick = h("div", { class: "seg" }, kn.map(o => h("button", { type: "button", "aria-pressed": String(o.n === L), onclick: () => { ui.lift = o.n; render(); } }, nm(o.n))));
     else { pick = h("select", { class: "in", "aria-label": "Exercise" }, kn.map(o => h("option", { value: o.n }, nm(o.n)))); pick.value = L; pick.addEventListener("change", () => { ui.lift = pick.value; render(); }); }
@@ -3611,7 +3736,7 @@ function pgReps(box) {
       ph.map(r => h("tr", null, h("td", { text: fmt(r.x.date, { weekday: undefined }) }), h("td", null, cellOf(r.pu)), h("td", null, cellOf(r.hv))))))
     : emptyChart("Push-ups and heaves", "Log reps on an SF push-up and heave day and the totals show here."));
   // SF body weight circuit
-  const bwc = logsSorted().filter(x => /Body Weight Circuit/.test(x.title || "") && x.v && parseTime(x.v["f:Total time"])).map(x => ({ x: fmt(x.date, { weekday: undefined }), y: parseTime(x.v["f:Total time"]), sub: x.iid + " D" + x.day }));
+  const bwc = logsSorted().filter(x => /Body Weight Circuit/.test(x.title || "") && x.v && parseTime(x.v["f:Total time"])).map(x => ({ x: fmt(x.date, { weekday: undefined }), y: parseTime(x.v["f:Total time"]), sub: dayLab(x) }));
   box.append(bwc.length ? lineChart(bwc, { title: "SF Body Weight Circuit", sub: "Total time, lower is better", yfmt: fmtMin })
     : emptyChart("SF Body Weight Circuit", "Log the total time on a body weight circuit day and the trend shows here."));
 }
@@ -3638,7 +3763,109 @@ function lastKm(key) { let last = ""; for (let k = 5; k <= 15; k++) if (LOGS[key
 function avgT(key) { const t = [1, 2, 3, 4, 5, 6].map(i => parseTime(bmVal(key, "lg0:" + i + ":Time"))).filter(x => x); return t.length ? fmtMin(t.reduce((a, b) => a + b, 0) / t.length) + " (" + t.length + " reps)" : ""; }
 
 /* ---------------- setup ---------------- */
+/* ---------------- roster screen (Setup) ---------------- */
+const RULEO = [["r", "Rest"], ["s", "Short sessions"], ["sl", "Short, rest on the last one"], ["a", "Any length"], ["af", "Any length, rest on the first one"]], ROOMN = ["Rest", "Short", "Any"];
+const nowRoster = () => rosterOn(todayISO()), planned = () => (S.roster || []).find(r => r.from > todayISO()) || null, segNow = r => r ? r.seg : SEG10;
+const rosterSub = () => { const r = nowRoster(), p = planned(); return patOf(segNow(r)).length + " days: " + segText(segNow(r)) + (p ? ". Changes " + fmt(p.from, { weekday: undefined }) : ""); };
+const sesN = inst => permOf(inst).filter(t => tday(CYC[inst.tpl], t).kind !== "rest").length;
+const tNames = (inst, L) => { const c = {}; L.slice().sort((a, b) => a % 10 - b % 10).forEach(t => { const n = plain(tday(CYC[inst.tpl], t).title).split(":")[0]; c[n] = (c[n] || 0) + 1; }); return Object.keys(c).map(n => n + (c[n] > 1 ? " x " + c[n] : "")).join(", "); };
+function rosterNote(inst) {
+  const rep = inst.base.filter(t => t >= 10 && t < 100), out = inst.out || [];
+  return h("div", { class: "banner info", text: "Laid out for your " + inst.pat.length + "-day " + (inst.pat.length < patOf((rosterOn(inst.start) || { seg: SEG10 }).seg).length ? "part of the roster" : "roster") + "." + (out.length ? " Left out to fit: " + tNames(inst, out) + "." : "") + (rep.length ? " Repeated: " + tNames(inst, rep) + "." : "") });
+}
+// the first day a new roster can start: today, or the day after the last session you've done
+function minFrom() {
+  let m = dnum(todayISO()); SCHED.seq.forEach(inst => { if (!inst.start) return; const chk = (k, p) => { if (LOGS[k] && LOGS[k].done) m = Math.max(m, dnum(inst.start) + p + 1); };
+    permOf(inst).forEach((t, p) => { chk(inst.iid + "_D" + (t + 1), p); chk(inst.iid + "_D" + (p + 1) + "-ov", p); }); extrasOf(inst).forEach(e => chk(e.id ? "X_" + e.id : inst.iid + "_D" + (e.t + 1), e.at)); });
+  return fromNum(m);
+}
+function openRoster() {
+  const p = planned(), r = nowRoster(), min = minFrom(), start = isISO(S.a1Start) && S.a1Start > min ? S.a1Start : min;
+  ui.ro = p ? { from: p.from, seg: clone(p.seg), day: p.day || 0, rule: clone(p.rule || {}), own: clone(p.own || {}), fill: !!p.fill, set: true } : { from: start, seg: clone(segNow(r)), day: 0, rule: r ? clone(r.rule || {}) : {}, own: r ? clone(r.own || {}) : {}, fill: !!(r && r.fill) };
+  render(); window.scrollTo(0, 0);
+}
+// where a date falls in the roster you're on now
+function dayIdx(iso) { const r = nowRoster(), n = patOf(segNow(r)).length, k = r ? (r.day || 0) + dnum(iso) - dnum(r.from) : isISO(S.a1Start) ? dnum(iso) - dnum(S.a1Start) : 0; return ((k % n) + n) % n; }
+const pastRosters = () => (S.roster || []).filter(r => r.from <= todayISO());
+const rosterRec = d => ({ from: d.from, seg: clone(d.seg), day: d.day, rule: clone(d.rule), own: clone(d.own), fill: !!d.fill });
+// the plan with a draft roster in place, without saving it
+function tryRoster(list) { const was = S.roster; S.roster = list; try { return buildSchedule(); } finally { S.roster = was; LAD.sig = ""; } }
+const draftList = d => pastRosters().filter(r => r.from < d.from).concat([rosterRec(d)]);
+const basePlan = () => tryRoster(pastRosters());
+// your own day swaps: kept when the shifts are the same ten and you've only moved along them, otherwise set aside
+function carryMoves(old, now, from, moves, extra) {
+  const M = {}, X = {}, was = { moves: {}, extra: {} }; let kept = 0, lost = 0;
+  const later = new Set(old.seq.filter(x => x.start >= from).map(x => x.iid)); Object.keys(moves).forEach(k => { if (later.has(k)) was.moves[k] = moves[k]; else M[k] = moves[k]; }); Object.keys(extra).forEach(k => { if (later.has(k)) was.extra[k] = extra[k]; else X[k] = extra[k]; });
+  now.seq.forEach(x => { if (x.start < from) return; const src = x.redo && now.cut ? now.cut.iid : x.iid, o = old.by[src], m = (x.redo ? moves : was.moves)[src], e = (x.redo ? {} : was.extra)[src]; if (!m && !e) return; if (x.rot == null || !o || o.pat || x.len !== 10) { lost++; return; }
+    if (m && m.length === 10) M[x.iid] = rot(m, x.rot); if (e) X[x.iid] = e.map(q => Object.assign({}, q, { at: (q.at - x.rot + 10) % 10 })); kept++; });
+  Object.keys(was.moves).concat(Object.keys(was.extra)).forEach((k, i, a) => { if (a.indexOf(k) === i && !now.by[k]) lost++; });
+  return { M, X, was, kept, lost };
+}
+// put aside what the last planned change set aside, so a change to it starts from your own swaps
+function plainMoves() { const p = planned(); let m = clone(S.moves || {}), x = clone(S.extra || {}); if (p) { const now = SCHED; now.seq.forEach(i => { if (i.start >= p.from) { delete m[i.iid]; delete x[i.iid]; } }); m = Object.assign(m, clone((p.was || {}).moves || {})); x = Object.assign(x, clone((p.was || {}).extra || {})); } return { m, x }; }
+function saveRoster() {
+  const d = ui.ro; if (!d || readOnly) return; const snap = { r: clone(S.roster), m: clone(S.moves), x: clone(S.extra) }, p = plainMoves(), old = basePlan(), list = draftList(d), now = tryRoster(list), c = carryMoves(old, now, d.from, p.m, p.x);
+  list[list.length - 1].was = c.was; S.roster = list; S.moves = c.M; S.extra = c.X; SCHED = buildSchedule(); queueSettings(); ui.ro = null; ui.sel = null; ui.cycle = null; (ui.setOpen = ui.setOpen || {}).Roster = true; render(); window.scrollTo(0, 0);
+  toast("New roster set from " + fmt(d.from) + ".", "Undo", () => { S.roster = snap.r; S.moves = snap.m; S.extra = snap.x; SCHED = buildSchedule(); queueSettings(); render(); toast("Your roster is back as it was."); });
+}
+function dropPlanned() {
+  if (readOnly) return; const snap = { r: clone(S.roster), m: clone(S.moves), x: clone(S.extra) }, p = plainMoves(); S.moves = p.m; S.extra = p.x; S.roster = pastRosters(); SCHED = buildSchedule(); queueSettings(); render();
+  toast("The roster change is off.", "Undo", () => { S.roster = snap.r; S.moves = snap.m; S.extra = snap.x; SCHED = buildSchedule(); queueSettings(); render(); });
+}
+const segChips = seg => h("div", { class: "segs" }, seg.map(g => h("span", { class: "chip " + g.s, text: g.n + " " + SHW[g.s] })));
+function rosterCard() {
+  const box = h("div", { class: "card stack" }, h("h2", { text: "Roster" })), r = nowRoster(), p = planned();
+  box.append(h("p", { class: "small", text: r ? "In force since " + fmtY(r.from) + "." : "The program's own ten-day roster." }), segChips(segNow(r)));
+  if (p) box.append(h("div", { class: "stack", style: "gap:8px" }, h("b", { text: "From " + fmtY(p.from) }), segChips(p.seg), readOnly ? null : h("div", { class: "row" }, h("button", { type: "button", class: "btn", onclick: openRoster }, "Edit the change"), h("button", { type: "button", class: "btn ghost", onclick: dropPlanned }, "Remove it"))));
+  else if (!readOnly) box.append(h("p", { class: "small", text: "New team or new shift pattern? Enter it here and the program lays itself out again from that day. Everything you've done stays." }), isISO(S.a1Start) ? h("button", { type: "button", class: "btn", onclick: openRoster }, "Change roster") : h("p", { class: "small", text: "Set your A1 start date first." }));
+  return box;
+}
+function viewRoster(v) {
+  const d = ui.ro, box = h("div", { class: "stack fade ro" }), pat = patOf(d.seg), N = pat.length, ok = N >= 5 && N <= 28, min = minFrom(), again = () => render();
+  // until you pick a day: the same shifts carry on where you are now, a new pattern starts at its first day
+  if (!d.set || d.day >= N) d.day = segText(d.seg) === segText(segNow(nowRoster())) ? dayIdx(d.from) : 0;
+  box.append(h("button", { class: "back", type: "button", onclick: () => { ui.ro = null; render(); window.scrollTo(0, 0); } }, "‹ Setup"), h("h1", { text: "Change roster" }));
+  // the pattern, in blocks
+  const setSeg = f => { f(d.seg); d.own = {}; again(); }, blocks = h("div", { class: "rob" }, d.seg.map((g, i) => {
+    const s = h("select", { class: "in", "aria-label": "Shift type, block " + (i + 1) }, Object.keys(SHN).map(k => h("option", { value: k, selected: k === g.s }, SHN[k]))); s.addEventListener("change", () => setSeg(q => { q[i].s = s.value; }));
+    const st = (l, n, lab) => h("button", { type: "button", class: "wtb", "aria-label": lab, disabled: g.n + n < 1 || N + n > 28 ? true : null, onclick: () => setSeg(q => { q[i].n += n; }) }, l);
+    return h("div", { class: "robr " + g.s }, st("−", -1, "One day less"), h("b", { class: "n", text: String(g.n) }), st("+", 1, "One day more"), s, h("button", { type: "button", class: "mini-btn del", "aria-label": "Remove block " + (i + 1), disabled: d.seg.length < 2 ? true : null, onclick: () => setSeg(q => { q.splice(i, 1); }) }, "✕")); }));
+  box.append(h("div", { class: "card stack" }, h("h2", { text: "Your shifts, in order" }), h("p", { class: "small", text: "One line for each run of the same shift, starting anywhere in the roster." }), blocks,
+    h("div", { class: "row" }, h("button", { type: "button", class: "btn ghost sm", disabled: N >= 28 || d.seg.length >= 14 ? true : null, onclick: () => setSeg(q => { q.push({ n: Math.min(2, 28 - N), s: q[q.length - 1].s === "OFF" ? "DAY" : "OFF" }); }) }, "+ Add shifts"), segText(d.seg) === segText(SEG10) ? null : h("button", { type: "button", class: "btn ghost sm", onclick: () => { d.seg = clone(SEG10); d.rule = {}; d.own = {}; d.set = false; again(); } }, "Ten-day roster")),
+    h("p", { class: ok ? "" : "bad", text: ok ? "A " + N + "-day roster, so " + N + "-day cycles." : "The app needs a roster of 5 to 28 days. This one has " + N + "." })));
+  // when
+  const f = h("input", { class: "in", type: "date", value: d.from, min }); f.addEventListener("change", () => { if (isISO(f.value)) { d.from = f.value < min ? min : f.value; if (f.value < min) toast("The earliest is " + fmt(min) + ", so sessions you've done keep their place."); again(); } });
+  const dy = h("select", { class: "in", "aria-label": "Where that day sits in the roster" }, pat.map((s, i) => { let k = 1; for (let q = i - 1; q >= 0 && pat[q] === s; q--) k++; return h("option", { value: String(i), selected: i === d.day }, SHN[s] + " " + k + " (day " + (i + 1) + " of " + N + ")"); })); dy.addEventListener("change", () => { d.day = +dy.value; d.set = true; again(); });
+  box.append(h("div", { class: "card stack" }, h("h2", { text: "When it starts" }), h("label", { class: "f" }, "First day on the new roster", f), h("label", { class: "f" }, "That day is your", dy)));
+  // training on each shift
+  const types = Object.keys(SHN).filter(k => pat.indexOf(k) >= 0);
+  box.append(h("div", { class: "card stack" }, h("h2", { text: "Training on each shift" }), h("p", { class: "small", text: "Short fits the 45 to 60 minute sessions. Long marches and test days need any length." }), types.map(k => { const s = h("select", { class: "in" }, RULEO.map(o => h("option", { value: o[0], selected: o[0] === ruleOf(d, k, pat) }, o[1]))); s.addEventListener("change", () => { d.rule[k] = s.value; d.own = {}; again(); }); return h("label", { class: "ror" }, h("span", { class: "chip " + k, text: SHN[k] }), s); })));
+  if (!ok) { v.append(box); return; }
+  // what it does to the program
+  const list = draftList(d), now = tryRoster(list), old = basePlan(), mine = now.seq.filter(x => x.start >= d.from), ref = mine.find(x => x.len === N && !/^S[89]$/.test(x.tpl)) || mine[0], pm = plainMoves(), cm = carryMoves(old, now, d.from, pm.m, pm.x);
+  if (!ref || !ref.pat) { box.append(h("div", { class: "banner test", text: "That date is past the end of the program, so there's nothing to lay out. Pick an earlier day." })); v.append(box); return; }
+  const noFill = tryRoster(draftList(Object.assign({}, d, { fill: false }))), withFill = tryRoster(draftList(Object.assign({}, d, { fill: true }))), rN = q => { const x = q.by[ref.iid]; return x && x.base ? sesN(x) : 0; }, spare = rN(withFill) - rN(noFill), o0 = old.by[ref.tpl] || old.seq[0];
+  if (spare > 0) { const x = withFill.by[ref.iid]; box.append(h("div", { class: "card stack" }, h("h2", { text: "Spare days" }), h("p", { class: "small", text: "The program has " + rN(noFill) + " sessions for a " + N + "-day cycle. You run " + sesN(o0) + " in " + lenOf(o0) + " now, so rest on every spare day means less training." }),
+    h("div", { class: "opts" }, [[false, "Rest", rN(noFill) + " sessions in " + N + " days"], [true, "Repeat key sessions", rN(withFill) + " sessions in " + N + " days. Adds " + tNames(x, x.base.filter(t => t >= 10 && t < 100)) + "."]].map(([k, t, w]) => h("button", { type: "button", class: "opt", "aria-pressed": String(!!d.fill === k), onclick: () => { d.fill = k; again(); } }, h("b", { text: t }), h("span", { class: "small", text: w })))))); }
+  // first full cycle, a line for each day
+  const p0 = roomsOf(d), idx = i => (d.day + dnum(ref.start) - dnum(d.from) + i) % N, dl = h("div", { class: "rod" }, ref.base.map((t, i) => { const s = tday(CYC[ref.tpl], t), fm = famOf(s), k = idx(i), date = fromNum(dnum(ref.start) + i), sel = h("select", { class: "in", "aria-label": "Training on " + fmt(date) }, ROOMN.map((l, q) => h("option", { value: String(q), selected: p0[k] === q }, l)));
+    sel.addEventListener("change", () => { const c = roomsOf(d, true)[k], n = +sel.value; if (n === c) delete d.own[k]; else d.own[k] = n; again(); });
+    return h("div", { class: "rodr" }, h("span", { class: "rdt" }, h("b", { text: fmt(date) }), h("span", { class: "chip " + ref.pat[i], text: SHN[ref.pat[i]] })), h("span", { class: "mk" + (fm ? "" : " r"), style: fm ? "--kc:var(--k-" + fm[0] + ")" : null, text: fm ? fm[1] : "R" }), h("span", { class: "rs", text: fm ? plain(s.title).split(":")[0] + (t >= 10 && t < 100 ? " (repeat)" : "") : "Rest" }), sel); }));
+  box.append(h("div", { class: "card stack" }, h("h2", { text: "Cycle " + ref.iid + " on this roster" }), h("p", { class: "small", text: "The first full cycle. Change what a day has room for and the sessions move." }), dl));
+  // consequences
+  const n = [], cut = now.cut; if (segText(d.seg) === segText(segNow(nowRoster())) && d.day === dayIdx(d.from)) n.push("This matches the roster you're on now. Same shifts on a different team? Pick the right day under When it starts.");
+  n.push(sesN(ref) + " sessions in " + N + " days." + (ref.out.length ? " Left out to fit: " + tNames(ref, ref.out) + "." : ""));
+  if (ref.tight.length) n.push("No long day is free for " + tNames(ref, ref.tight) + ", so it sits on a short day. Set one more day to Any to fix that.");
+  if (cut) { const a = mine[0]; n.push(cut.iid + " stops after " + cut.len + " day" + (cut.len > 1 ? "s" : "") + (a && a.redo ? " and runs again from the start on the new roster." : ". " + (a ? a.iid + " follows." : ""))); }
+  if (isISO(S.testDate) && S.testDate >= d.from && !S.testPassed) { const q = now.at[dnum(S.testDate)]; if (q) n.push("Fitness test, " + fmt(S.testDate) + ": lands in " + q[0].iid + ". The 6-day taper still runs before it."); }
+  if (isISO(S.courseDate)) { const nd = now.dropped.filter(x => old.dropped.indexOf(x) < 0), b1 = mine.find(x => x.phase === "B"); n.push(nd.length ? "Cycles dropped to reach the course on time: " + nd.join(", ") + "." : "No extra cycles dropped before the course."); if (now.holds !== old.holds) n.push("Hold cycles: " + now.holds + ", was " + old.holds + "."); if (b1 && b1.tpl === "S1") n.push("Selection block starts " + fmt(b1.start, { weekday: undefined }) + "."); if (now.gap > 0) n.push(now.gap + " easy day" + (now.gap > 1 ? "s" : "") + " between the taper and the course."); }
+  if (cm.kept) n.push("Your day swaps carry over, on the same shifts."); if (cm.lost) n.push(cm.lost + " cycle" + (cm.lost > 1 ? "s" : "") + " you rearranged go" + (cm.lost > 1 ? "" : "es") + " to the new layout. Removing the change brings your swaps back.");
+  box.append(h("div", { class: "card stack" }, h("h2", { text: "What changes" }), h("ul", { class: "notes" }, n.map(x => h("li", { text: x })))));
+  box.append(h("button", { type: "button", class: "btn pri", onclick: saveRoster }, "Use this roster from " + fmt(d.from)), h("button", { type: "button", class: "btn ghost", onclick: () => { ui.ro = null; render(); window.scrollTo(0, 0); } }, "Cancel"));
+  v.append(box);
+}
 function viewSetup(v) {
+  if (ui.ro) return viewRoster(v);
   const box = h("div", { class: "stack fade" });
   box.append(planHero("Setup", true));
   if (lastErr) box.append(h("div", { class: "banner test", text: lastErr }));
@@ -3657,23 +3884,25 @@ function viewSetup(v) {
   const tp = h("button", { type: "button", class: "tog", "aria-pressed": String(!!S.testPassed), style: "padding:0 14px" }, S.testPassed ? "Passed" : "Not yet");
   tp.addEventListener("click", () => { S.testPassed = !S.testPassed; queueSettings(); render(); });
   box.append(h("div", { class: "card stack" }, h("h2", { text: "Dates" }),
-    dateIn("a1Start", "A1 start", "A roster D1 (first day shift)."), dateIn("courseDate", "Selection course start", "Sets the Holds and Phase B start."),
+    dateIn("a1Start", "A1 start", "A roster D1 (first day shift on the ten-day roster)."), dateIn("courseDate", "Selection course start", "Sets the Holds and Phase B start."),
     dateIn("testDate", "Fitness test (Perth)", "Puts the 6-day SASR taper in front of it."),
     h("div", { class: "spread" }, h("span", { class: "small", text: "Fitness test passed (hides the water swap on Phase B D4)" }), tp)));
   // planner summary
   const kv = [];
   const add = (a, b) => { kv.push(h("span", { text: a })); kv.push(h("b", { text: b })); };
   if (isISO(S.a1Start)) {
-    add("A14 ends", fmtY(fromNum(dnum(S.a1Start) + 139 - 10 * SCHED.dropped.length)));
-    const s1 = SCHED.by.S1; add("Holds", isISO(S.courseDate) ? String(SCHED.holds) : "needs course date");
-    add("S1 starts", s1 ? fmtY(s1.start) : ""); add("S9 ends", s1 ? fmtY(fromNum(dnum(s1.start) + 89)) : "");
+    const lA = SCHED.seq.filter(x => x.iid.charAt(0) === "A").pop(), s1 = SCHED.seq.find(x => x.phase === "B"), s9 = SCHED.seq[SCHED.seq.length - 1]; if (lA) add(lA.iid + " ends", fmtY(fromNum(endN(lA))));
+    add("Holds", isISO(S.courseDate) ? String(SCHED.holds) : "needs course date");
+    add((s1 ? s1.iid : "S1") + " starts", s1 ? fmtY(s1.start) : ""); add(s9.iid + " ends", fmtY(fromNum(endN(s9))));
     if (isISO(S.courseDate)) add("Gap days before course", String(Math.max(0, SCHED.gap)));
     if (SCHED.dropped.length) add("Dropped cycles", SCHED.dropped.join(", "));
     if (isISO(S.testDate)) { const t = slotFor(S.testDate); add("Test lands on", t && t.inst && t.inst.iid ? t.inst.iid + " D" + (t.d + 1) : t && t.gap ? "a gap day" : "outside the program"); }
   } else add("Start date", "not set");
   box.append(awayCard());
+  const roC = rosterCard();
   box.lastChild.previousSibling.append(...[h("div", { class: "kv" }, kv),
     SCHED.short > 0 ? h("div", { class: "banner test", text: "Course date is too close by about " + SCHED.short * 10 + " days, even with 5 cycles dropped." }) : null].filter(Boolean));
+  box.append(roC);
   // numbers
   const numIn = (k, lab, im, ph) => { const i = h("input", { class: "in", inputmode: im, placeholder: ph || "", value: S[k] || "" }); i.addEventListener("input", () => { S[k] = i.value; queueSettings(); }); if (k === "age") i.addEventListener("change", () => render()); return h("label", { class: "f" }, lab, i); };
   box.append(h("div", { class: "card stack" }, h("h2", { text: "Your numbers" }), h("div", { class: "flds" },
@@ -3767,10 +3996,10 @@ function viewSetup(v) {
   foldSetup(box); box.append(h("p", { class: "small ver", text: "Version " + VERSION })); v.append(box);
 }
 // Setup as a short list: tap a line to open it
-const SETG = [["Dates", "Dates"], ["Backup", "Backup"], ["Away dates", "Away dates"], ["Gym", "Gym and progression"], ["1RM estimates", "1RM estimates"], ["Your numbers", "Your numbers"], ["Your kit", "Kit swaps"], ["Exercise names", "Exercise names"], ["Look", "Look"], ["Reference", "Reference"], ["Reset", "Reset"]];
+const SETG = [["Dates", "Dates"], ["Roster", "Roster"], ["Backup", "Backup"], ["Away dates", "Away dates"], ["Gym", "Gym and progression"], ["1RM estimates", "1RM estimates"], ["Your numbers", "Your numbers"], ["Your kit", "Kit swaps"], ["Exercise names", "Exercise names"], ["Look", "Look"], ["Reference", "Reference"], ["Reset", "Reset"]];
 function foldSetup(box) {
   const today = todayISO(), aw = (S.away || []).filter(a => a.to >= today).length, nR = Object.keys(S.rename || {}).length, D = d => isISO(d) ? fmt(d, { weekday: undefined }) : "not set", O = ui.setOpen = ui.setOpen || {};
-  const sub = { Dates: "Start " + D(S.a1Start) + ", test " + D(S.testDate) + ", course " + D(S.courseDate), Backup: Object.keys(LOGS).length + " day logs" + (isISO(S.lastExport) ? ", last exported " + D(S.lastExport) : ""), "Away dates": aw ? aw + " coming up" : "None coming up",
+  const sub = { Dates: "Start " + D(S.a1Start) + ", test " + D(S.testDate) + ", course " + D(S.courseDate), Backup: Object.keys(LOGS).length + " day logs" + (isISO(S.lastExport) ? ", last exported " + D(S.lastExport) : ""), "Away dates": aw ? aw + " coming up" : "None coming up", Roster: rosterSub(),
     Gym: "Bar " + kgT(S.bar) + " kg, auto weights " + (S.auto !== false ? "on" : "off") + ", pairs " + (S.pairs !== false ? "on" : "off"), "1RM estimates": Object.keys(S.oneRM).length + " lifts saved", "Your numbers": "HRmax " + hrmax() + (S.tt1600 ? ", 1600m " + S.tt1600 : ""),
     "Your kit": S.kit.skip + " for skipping", "Exercise names": nR ? nR + " renamed" : "None renamed", Look: (isTopo() ? "Topo map" : "Tactical") + ", " + ({ auto: "matches your phone", light: "light", dark: "dark" })[lookOf(S.look).mode] + (Object.keys((lookOf(S.look).col || {})[lookOf(S.look).theme] || {}).length ? ", your colours" : ""), Reference: "Zones, load tables and rules", Reset: "Erase everything" };
   if (O.Dates == null) O.Dates = !isISO(S.a1Start); if (ui.importData) O.Backup = true; if (ui.wipe) O.Reset = true;
@@ -3977,7 +4206,7 @@ function planHero(title, small) {
     const s0 = pts[0], e = pts[n - 1]; sv.append(svgEl("path", { class: "sta", d: "M" + s0[0] + " " + (s0[1] - 11) + "l10 17h-20z", fill: "none" }), svgEl("circle", { class: "fin", cx: e[0], cy: e[1], r: 7 }), svgEl("circle", { class: "fin", cx: e[0], cy: e[1], r: 13 }));
     const lab = (p, t, a, dx, dy) => { const q = svgEl("text", { x: p[0] + dx, y: p[1] + dy, "text-anchor": a }); q.textContent = t; sv.append(q); };
     lab(e, "Course", "end", 12, -20); if (ni >= 0) { sv.append(svgEl("circle", { class: "me", cx: pts[ni][0], cy: pts[ni][1], r: 9 })); lab(pts[ni], "You, " + seq[ni].iid, ni > 3 ? "end" : "start", ni > 3 ? -13 : 13, -11); }
-    if (isISO(S.testDate) && isISO(S.a1Start)) { const ti = seq.findIndex(x => x.start && dnum(S.testDate) >= dnum(x.start) && dnum(S.testDate) < dnum(x.start) + 10); if (ti > 0) { sv.append(svgEl("path", { d: "M" + pts[ti][0] + " " + pts[ti][1] + "v-26l17 7-17 7", fill: cssVar("--k-test"), stroke: cssVar("--k-test"), "stroke-width": 2.5, "stroke-linejoin": "round" })); lab(pts[ti], "Fitness test", "start", 21, -15); } }
+    if (isISO(S.testDate) && isISO(S.a1Start)) { const ti = seq.findIndex(x => x.start && dnum(S.testDate) >= dnum(x.start) && dnum(S.testDate) <= endN(x)); if (ti > 0) { sv.append(svgEl("path", { d: "M" + pts[ti][0] + " " + pts[ti][1] + "v-26l17 7-17 7", fill: cssVar("--k-test"), stroke: cssVar("--k-test"), "stroke-width": 2.5, "stroke-linejoin": "round" })); lab(pts[ti], "Fitness test", "start", 21, -15); } }
     el.append(sv);
   }
   const dt = testDays(), dc = isISO(S.courseDate) ? dnum(S.courseDate) - dnum(todayISO()) : null, cd = h("div", { class: "cd" });
@@ -3997,10 +4226,10 @@ function drawNeat() {
 const JY = [16, 4, 20, 8, 0, 14, 22, 6, 18, 2]; let hereAt = null;
 function dressStrip() {
   if (DRAG.on) return; const cells = $("#strip .cells"); if (!cells || !isTopo()) { hereAt = null; return; }
-  const sc = $$(".sc", cells); sc.forEach((b, i) => b.style.setProperty("--jy", JY[i] + "px"));
-  const w = cells.clientWidth / 10, C = i => [w * i + w / 2, 6 + JY[i] + 14], sel = sc.findIndex(b => b.classList.contains("sel")), now = sc.findIndex(b => b.classList.contains("now")), past = now >= 0 ? now : (SCHED.by[($("#strip .sh b") || {}).textContent] && isISO(S.a1Start) && dnum((SCHED.by[$("#strip .sh b").textContent] || {}).start || todayISO()) < dnum(todayISO()) ? 9 : 0);
+  const sc = $$(".sc", cells); sc.forEach((b, i) => b.style.setProperty("--jy", JY[i % 10] + "px"));
+  const C = i => [sc[i].offsetLeft + sc[i].offsetWidth / 2, sc[i].offsetTop + 6 + JY[i % 10] + 14], sel = sc.findIndex(b => b.classList.contains("sel")), now = sc.findIndex(b => b.classList.contains("now")), past = now >= 0 ? now : (SCHED.by[($("#strip .sh b") || {}).textContent] && isISO(S.a1Start) && dnum((SCHED.by[$("#strip .sh b").textContent] || {}).start || todayISO()) < dnum(todayISO()) ? sc.length - 1 : 0);
   const sv = svgEl("svg", { class: "legs", "aria-hidden": "true" });
-  for (let i = 0; i < 9; i++) { const a = C(i), b = C(i + 1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, ra = $(".mk.r", sc[i]) ? 7 : 16, rb = $(".mk.r", sc[i + 1]) ? 7 : 16; if (L > ra + rb) sv.append(svgEl("line", { x1: a[0] + ux * ra, y1: a[1] + uy * ra, x2: b[0] - ux * rb, y2: b[1] - uy * rb, class: i < past ? "" : "todo" })); }
+  for (let i = 0; i < sc.length - 1; i++) { if (sc[i].offsetTop !== sc[i + 1].offsetTop) continue; const a = C(i), b = C(i + 1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, ra = $(".mk.r", sc[i]) ? 7 : 16, rb = $(".mk.r", sc[i + 1]) ? 7 : 16; if (L > ra + rb) sv.append(svgEl("line", { x1: a[0] + ux * ra, y1: a[1] + uy * ra, x2: b[0] - ux * rb, y2: b[1] - uy * rb, class: i < past ? "" : "todo" })); }
   cells.prepend(sv);
   if (sel >= 0) { const [x, y] = C(sel), r = h("span", { class: "here", "aria-hidden": "true" }), to = "translate(" + (x - 19) + "px," + (y - 19) + "px)"; r.style.transform = hereAt || to; cells.append(r); if (hereAt && hereAt !== to) { r.getBoundingClientRect(); requestAnimationFrame(() => { r.style.transform = to; }); } hereAt = to; } else hereAt = null;
 }
@@ -4010,7 +4239,7 @@ const FX = {
   replay(el, cls, ms) { if (!el || noMotion()) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms || 700); },
   // after each render: only a change of place moves, a redraw of the same place doesn't
   nav() {
-    const v = $("#view"), sl = ui.tab === "today" ? currentSlot() : null, ord = sl && sl.date ? dnum(sl.date) : sl && sl.inst ? sl.inst.i * 10 + sl.d : 0, tabs = ["today", "plan", "coach", "progress", "setup"], ti = tabs.indexOf(ui.tab);
+    const v = $("#view"), sl = ui.tab === "today" ? currentSlot() : null, ord = sl && sl.date ? dnum(sl.date) : sl && sl.inst ? sl.inst.i * 40 + sl.d : 0, tabs = ["today", "plan", "coach", "progress", "setup"], ti = tabs.indexOf(ui.tab);
     const key = [ui.tab, ui.tab === "today" ? ord : ui.tab === "plan" ? ui.cycle || "" : ui.tab === "progress" ? ui.pg || "test" : ""].join("|"), was = this.was; this.was = { ti, ord, key, cyc: ui.cycle, pg: PGS.findIndex(p => p[0] === (ui.pg || "test")) };
     $$("#view .ex").forEach((e, i) => { e.style.setProperty("--n", Math.min(i, 9)); this.full(e, false); }); $$("#view .trow").forEach((e, i) => e.style.setProperty("--n", i));
     let ind = $("nav.tabs .ind"); if (!ind) { ind = h("span", { class: "ind", "aria-hidden": "true" }); $("nav.tabs .in").append(ind); } ind.style.transform = "translateX(" + ti * 100 + "%)";
@@ -4073,7 +4302,7 @@ function toast(msg, act, fn) {
   const t = h("div", { class: "toast", id: "toast", role: "status" }, h("span", { text: msg }), act ? h("button", { type: "button", onclick: () => { t.remove(); fn(); } }, act) : null), up = () => { t.style.bottom = ($("nav.tabs").offsetHeight + (document.body.classList.contains("timing") ? $("#timer").offsetHeight : 0) + 10) + "px"; };
   document.body.append(t); up(); toastT = setTimeout(() => t.remove(), act ? 9000 : 4500);
 }
-const DRAG = { on: false }, VERSION = "30, 23 December 2026";
+const DRAG = { on: false }, VERSION = "31, 23 December 2026";
 (() => {
   const el = $("#strip"), HOLD = 260; let d = null, tm = 0, mouse = null, skip = 0;
   const short = sl => sl.s.kind === "rest" ? "Rest" : (t => t.length > 34 ? t.slice(0, 33).trim() + "…" : t)(plain(sl.s.title)), when = sl => sl.date ? fmt(sl.date) : "D" + (sl.d + 1);
@@ -4101,7 +4330,7 @@ const DRAG = { on: false }, VERSION = "30, 23 December 2026";
   function move(x, y) {
     if (!d.home) d.home = d.sc.map((_, i) => mid(mkOf(i)));
     d.g.style.transform = "translate(" + (x - 26) + "px," + (y - 60) + "px)"; const r = $("#strip .cells").getBoundingClientRect(), near = y > r.top - 60 && y < r.bottom + 70 && x > r.left - 14 && x < r.right + 14;
-    hover(near ? Math.max(0, Math.min(9, Math.floor((x - r.left) / r.width * 10))) : -1);
+    let bi = -1, bd = 1e9; if (near) d.sc.forEach((c, i) => { const q = c.getBoundingClientRect(), v = Math.abs(x - q.left - q.width / 2) + 4 * Math.max(0, q.top - y, y - q.bottom); if (v < bd) { bd = v; bi = i; } }); hover(bi);
   }
   function end(drop) {
     if (!d) return; const q = d; d = null; DRAG.on = false; q.g.remove(); const m = $("#dsay"); if (m) m.remove(); document.body.classList.remove("dragging"); skip = performance.now();
@@ -4166,23 +4395,23 @@ function renderStrip() {
   if (!c) return;
   const inst = c.inst, tpl = CYC[inst.tpl], today = todayISO();
   el.classList.toggle("B", tpl.phase === "B");
-  const cells = h("div", { class: "cells" });
-  for (let p = 0; p < 10; p++) {
+  const n = lenOf(inst), cols = n <= 10 ? Math.max(n, 5) : n <= 20 ? Math.ceil(n / 2) : Math.ceil(n / 3), cells = h("div", { class: "cells" + (n > 10 ? " rows" : ""), style: n === 10 ? null : "--n:" + cols });
+  for (let p = 0; p < n; p++) {
     const sl = resolve(inst, p), f = famOf(sl.s), done = slotDone(sl), nx = extraSlots(sl).length;
-    const lab = (awayOf(sl.date) ? "Away. " : "") + (nx ? "Two sessions. " : "") + "D" + (p + 1) + " " + SHIFTS[p] + (sl.date ? ", " + fmt(sl.date) : "") + ": " + (f ? txt(h("i", { html: sl.s.title })) + (done ? ", done" : "") : "rest");
-    cells.append(h("button", { type: "button", class: "sc " + SHIFTS[p] + (sl.date && sl.date === today ? " now" : "") + (p === c.sel ? " sel" : "") + (nx ? " plus" : "") + (awayOf(sl.date) ? " away" : ""), "aria-label": lab, "aria-current": p === c.sel ? "true" : null,
+    const lab = (awayOf(sl.date) ? "Away. " : "") + (nx ? "Two sessions. " : "") + "D" + (p + 1) + " " + shiftAt(inst, p) + (sl.date ? ", " + fmt(sl.date) : "") + ": " + (f ? txt(h("i", { html: sl.s.title })) + (done ? ", done" : "") : "rest");
+    cells.append(h("button", { type: "button", class: "sc " + shiftAt(inst, p) + (sl.date && sl.date === today ? " now" : "") + (p === c.sel ? " sel" : "") + (nx ? " plus" : "") + (awayOf(sl.date) ? " away" : ""), "aria-label": lab, "aria-current": p === c.sel ? "true" : null,
       onclick: () => { ui.tab = "today"; ui.fromCycle = null; ui.cycle = null; ui.sel = sl.date && isISO(S.a1Start) ? { date: sl.date } : { iid: inst.iid, d: p }; render(); window.scrollTo(0, 0); } },
       h("span", { class: "c", text: "D" + (p + 1) }), h("span", { class: "dt", text: sl.date ? String(+sl.date.slice(8)) : "·" }),
       h("span", { class: "mk" + (f ? "" : " r") + (done ? " on" : "") + (sl.moved && sl.ov == null ? " mv" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, text: f ? f[1] : "R" })));
   }
-  el.append(h("div", { class: "in2" }, h("div", { class: "sh" }, h("b", { text: inst.iid }), h("span", { text: "SASR Week " + tpl.wk }), inst.start ? h("span", { text: fmt(inst.start, { weekday: undefined }) + " to " + fmt(fromNum(dnum(inst.start) + 9), { weekday: undefined }) }) : null), cells));
+  el.append(h("div", { class: "in2" }, h("div", { class: "sh" }, h("b", { text: inst.iid }), h("span", { text: "SASR Week " + tpl.wk }), inst.start ? h("span", { text: fmt(inst.start, { weekday: undefined }) + " to " + fmt(fromNum(endN(inst)), { weekday: undefined }) }) : null), cells));
 }
 function editing() { const a = document.activeElement; return a && $("#view").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
 function softRender() { clearTimeout(rT); rT = setTimeout(() => { if (editing()) { needRender = true; return; } render(); }, 150); }
 document.addEventListener("focusout", () => setTimeout(() => { if (needRender && !editing()) { needRender = false; render(); } }, 80));
 $$("nav.tabs button").forEach(b => b.addEventListener("click", () => {
   const t = b.dataset.tab;
-  if (t === ui.tab) { if (t === "today") { ui.sel = null; ui.fromCycle = null; } if (t === "plan") ui.cycle = null; }
+  ui.ro = null; if (t === ui.tab) { if (t === "today") { ui.sel = null; ui.fromCycle = null; } if (t === "plan") ui.cycle = null; }
   ui.tab = t; if (t !== "today") ui.fromCycle = null;
   render(); window.scrollTo(0, 0);
 }));
