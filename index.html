@@ -740,6 +740,27 @@ html[data-look="tac"] .vst.on{background:var(--ink)}
 .wts .wtr.vonly{grid-template-columns:minmax(0,1fr) auto}
 .vwt{display:block}
 table.bm td>div+div{margin-top:4px}
+/* drag a session along the strip, and the toast with Undo (v27) */
+.sc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sghost{position:fixed;left:0;top:0;z-index:30;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--kc);color:var(--ki);font-family:var(--num);font-weight:800;font-size:23px;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.45);outline:3px solid var(--ink);outline-offset:0}
+html[data-look="tac"] .sghost{border-radius:0;outline:0;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));font-size:28px}
+body.dragging{cursor:grabbing}
+body.dragging .strip .here{opacity:0}
+.sc.from .mk{opacity:.28}
+.dragging .sc .mk{transition:transform .2s cubic-bezier(.2,.9,.3,1)}
+.sc.drop .dt{background:var(--olive);color:var(--olive-ink);border-radius:4px;padding:1px 5px 0}
+html[data-look="tac"] .sc.drop{background:var(--olive)}
+html[data-look="tac"] .sc.drop .c,html[data-look="tac"] .sc.drop .dt{background:none;color:var(--olive-ink);padding:0}
+.sc.nodrop{opacity:.45}
+.dsay{position:absolute;left:0;right:0;top:0;height:46px;background:var(--bg);display:grid;align-content:center;padding:0 16px;max-width:600px;margin:0 auto;font-size:14px;line-height:1.3}
+.dsay b,.dsay span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsay span{color:var(--muted)}
+.dsay.bad b{color:var(--red)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:576px;z-index:12;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:9px;padding:10px 10px 10px 14px;font-size:14.5px;line-height:1.35;box-shadow:0 6px 22px rgba(0,0,0,.35);min-height:52px}
+.toast button{flex:none;min-height:44px;padding:0 14px;border:1.5px solid currentColor;border-radius:7px;background:transparent;color:inherit;font-weight:700;font-size:15px;cursor:pointer}
+html[data-look="tac"] .toast,html[data-look="tac"] .toast button{border-radius:0}
+@keyframes fxToast{from{transform:translate(-50%,16px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.toast{animation:fxToast .22s cubic-bezier(.2,.8,.3,1)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -2977,7 +2998,7 @@ function moveCard(slot, bare) {
   });
   const moved = permOf(inst) !== ID10 || extrasOf(inst).length > 0;
   const inner = h("div", { class: (bare ? "" : "refbody ") + "stack" }, bare ? h("h3", { text: "Move or add a session" }) : null,
-      h("p", { class: "small", text: "Swap this day with any other day in " + inst.iid + ", rest days included (recalled to work, shifts changed). Test-week days stay put. Logs stay with each session." }), sel,
+      h("p", { class: "small", text: "Swap this day with any other day in " + inst.iid + ", rest days included (recalled to work, shifts changed). Test-week days stay put. Logs stay with each session. Quicker: hold a session in the strip at the top and drag it to another day." }), sel,
       h("p", { class: "small", text: "Or do two sessions today: pull one in from another day of " + inst.iid + " (that day turns rest), or write your own extra session." }), add,
       moved ? h("button", { class: "btn ghost", type: "button", onclick: () => { if (readOnly) return; S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); ui.flash = "Every " + inst.iid + " session is back on its program day, one a day."; render(); window.scrollTo(0, 0); } }, "Put " + inst.iid + " back as planned") : null);
   return bare ? inner : h("details", { class: "ref mv" + (moved ? " on" : "") }, h("summary", { text: moved ? "Move a session (this cycle has changes)" : "Move a session" }), inner);
@@ -3797,7 +3818,7 @@ function drawNeat() {
 /* roster strip as a course: controls joined by legs, and a ring that moves to the day you open */
 const JY = [16, 4, 20, 8, 0, 14, 22, 6, 18, 2]; let hereAt = null;
 function dressStrip() {
-  const cells = $("#strip .cells"); if (!cells || !isTopo()) { hereAt = null; return; }
+  if (DRAG.on) return; const cells = $("#strip .cells"); if (!cells || !isTopo()) { hereAt = null; return; }
   const sc = $$(".sc", cells); sc.forEach((b, i) => b.style.setProperty("--jy", JY[i] + "px"));
   const w = cells.clientWidth / 10, C = i => [w * i + w / 2, 6 + JY[i] + 14], sel = sc.findIndex(b => b.classList.contains("sel")), now = sc.findIndex(b => b.classList.contains("now")), past = now >= 0 ? now : (SCHED.by[($("#strip .sh b") || {}).textContent] && isISO(S.a1Start) && dnum((SCHED.by[$("#strip .sh b").textContent] || {}).start || todayISO()) < dnum(todayISO()) ? 9 : 0);
   const sv = svgEl("svg", { class: "legs", "aria-hidden": "true" });
@@ -3866,6 +3887,71 @@ document.addEventListener("toggle", e => { const d = e.target; if (d.open && d.c
   v.addEventListener("click", e => { if (Date.now() - ate < 350 && e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 
+/* ---------------- hold and drag a session along the strip (user's call 23 Dec 2026) ---------------- */
+// Hold a day about a third of a second, drag it to another day in the cycle and let go: the two swap, on the same rules as Options, Move a session.
+let toastT = 0;
+function toast(msg, act, fn) {
+  const o = $("#toast"); if (o) o.remove(); clearTimeout(toastT);
+  const t = h("div", { class: "toast", id: "toast", role: "status" }, h("span", { text: msg }), act ? h("button", { type: "button", onclick: () => { t.remove(); fn(); } }, act) : null), up = () => { t.style.bottom = ($("nav.tabs").offsetHeight + (document.body.classList.contains("timing") ? $("#timer").offsetHeight : 0) + 10) + "px"; };
+  document.body.append(t); up(); toastT = setTimeout(() => t.remove(), act ? 9000 : 4500);
+}
+const DRAG = { on: false };
+(() => {
+  const el = $("#strip"), HOLD = 320; let d = null, tm = 0, mouse = null, skip = 0;
+  const short = sl => sl.s.kind === "rest" ? "Rest" : (t => t.length > 34 ? t.slice(0, 33).trim() + "…" : t)(plain(sl.s.title)), when = sl => sl.date ? fmt(sl.date) : "D" + (sl.d + 1);
+  const cellsOf = () => $$("#strip .sc"), say = (t, sub, bad) => { let m = $("#dsay"); if (!m) { m = h("div", { id: "dsay", class: "dsay", role: "status" }); $("header.top").append(m); } m.innerHTML = ""; m.append(h("b", { text: t }), h("span", { text: sub || "" })); m.classList.toggle("bad", !!bad); };
+  function pick(b, x, y) {
+    const sc = cellsOf(), p = sc.indexOf(b), c = stripCycle(); if (p < 0 || !c || readOnly || !isISO(S.a1Start)) return false;
+    const inst = c.inst, sl = resolve(inst, p), f = famOf(sl.s);
+    if (ui.edit) { toast("Save or cancel your session edit first, then move days."); return false; }
+    if (sl.ov != null) { toast("Test week days stay put."); return false; }
+    if (!f) { toast("That's a rest day. Hold a session and drop it here instead."); return false; }
+    const g = h("div", { class: "sghost", style: "--kc:var(--h-" + f[0] + ");--ki:var(--hi-" + f[0] + ")", "aria-hidden": "true", text: f[1] }); document.body.append(g);
+    d = { inst, p, sl, sc, g, to: -1, x, y }; DRAG.on = true; b.classList.add("from"); document.body.classList.add("dragging"); say(short(sl), "Drag it to another day");
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* no vibration */ }
+    move(x, y); return true;
+  }
+  const mkOf = i => $(".mk", d.sc[i]), mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  function hover(i) {
+    if (i === d.to) return; if (d.to >= 0) { d.sc[d.to].classList.remove("drop", "nodrop"); mkOf(d.to).style.transform = ""; } d.to = i; d.ok = false;
+    if (i < 0 || i === d.p) { d.to = i === d.p ? -1 : i; say(short(d.sl), i < 0 ? "Let go here to cancel" : "Drag it to another day"); return; }
+    const o = resolve(d.inst, i); if (o.ov != null) { d.sc[i].classList.add("nodrop"); say("Test week days stay put", "Pick another day", true); return; }
+    d.ok = true; d.sc[i].classList.add("drop"); say(short(d.sl) + " to " + when(o), short(o) + " to " + when(d.sl));
+    if (!noMotion()) { const a = d.home[d.p], c = d.home[i]; mkOf(i).style.transform = "translate(" + (a[0] - c[0]) + "px," + (a[1] - c[1]) + "px)"; }
+    if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* no vibration */ }
+  }
+  function move(x, y) {
+    if (!d.home) d.home = d.sc.map((_, i) => mid(mkOf(i)));
+    d.g.style.transform = "translate(" + (x - 26) + "px," + (y - 60) + "px)"; const r = $("#strip .cells").getBoundingClientRect(), near = y > r.top - 60 && y < r.bottom + 70 && x > r.left - 14 && x < r.right + 14;
+    hover(near ? Math.max(0, Math.min(9, Math.floor((x - r.left) / r.width * 10))) : -1);
+  }
+  function end(drop) {
+    if (!d) return; const q = d; d = null; DRAG.on = false; q.g.remove(); const m = $("#dsay"); if (m) m.remove(); document.body.classList.remove("dragging"); skip = performance.now();
+    if (!drop || !q.ok) { render(); return; }
+    const inst = q.inst, before = S.moves && S.moves[inst.iid] ? S.moves[inst.iid].slice() : null, shown = ui.tab === "today" ? currentSlot() : null;
+    swapDays(inst, q.p, q.to); if (shown && shown.inst === inst && (shown.d === q.p || shown.d === q.to)) FX.was = null;
+    render(); [q.p, q.to].forEach(i => FX.replay($(".mk", cellsOf()[i]), "fx", 380));
+    const a = resolve(inst, q.to), b = resolve(inst, q.p);
+    const full = x => x.s.kind === "rest" ? "Rest" : plain(x.s.title); toast(full(a) + " is now " + when(a) + ". " + full(b) + " moved to " + when(b) + ".", "Undo", () => {
+      S.moves = Object.assign({}, S.moves); if (before) S.moves[inst.iid] = before; else delete S.moves[inst.iid]; queueSettings(); FX.was = null; render(); toast("Put back as it was.");
+    });
+  }
+  // touch: hold, then drag. Moving first is an ordinary scroll
+  let t0 = null;
+  el.addEventListener("touchstart", e => { clearTimeout(tm); if (d) { end(false); return; } const b = e.target.closest(".sc"); if (!b || e.touches.length > 1) return; const t = e.touches[0]; t0 = { x: t.clientX, y: t.clientY, b, moved: false }; tm = setTimeout(() => { if (t0) { t0.up = pick(b, t0.x, t0.y); t0.held = true; } }, HOLD); }, { passive: true });
+  el.addEventListener("touchmove", e => { const t = e.touches[0]; if (d) { e.preventDefault(); if (Math.hypot(t.clientX - t0.x, t.clientY - t0.y) > 8) t0.moved = true; move(t.clientX, t.clientY); return; } if (t0 && Math.hypot(t.clientX - t0.x, t.clientY - t0.y) > 9) { clearTimeout(tm); t0 = null; } }, { passive: false });
+  el.addEventListener("touchend", e => { clearTimeout(tm); const q = t0; t0 = null; if (d) { e.preventDefault(); const b = q && !q.moved ? d.p : -1; end(true); if (b >= 0) { skip = 0; cellsOf()[b].click(); } } else if (q && q.held) e.preventDefault(); }, { passive: false });
+  el.addEventListener("touchcancel", () => { clearTimeout(tm); t0 = null; end(false); });
+  // mouse: drag straight away
+  el.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button) return; const b = e.target.closest(".sc"); if (b) mouse = { x: e.clientX, y: e.clientY, b }; });
+  addEventListener("pointermove", e => { if (e.pointerType !== "mouse" || !mouse) return; if (!d) { if (Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) < 7) return; if (!pick(mouse.b, e.clientX, e.clientY)) { mouse = null; skip = performance.now(); return; } } move(e.clientX, e.clientY); });
+  addEventListener("pointerup", e => { if (e.pointerType !== "mouse") return; mouse = null; if (d) end(true); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && d) { mouse = null; end(false); } });
+  el.addEventListener("click", e => { if (skip && performance.now() - skip < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+  el.addEventListener("dragstart", e => e.preventDefault());
+})();
+
 /* ---------------- roster strip (from the SF 13-week tracker) ---------------- */
 function stripCycle() {
   if (ui.tab === "plan" && ui.cycle && SCHED.by[ui.cycle]) return { inst: SCHED.by[ui.cycle], sel: -1 };
@@ -3877,7 +3963,7 @@ function stripCycle() {
   return null;
 }
 function renderStrip() {
-  const el = $("#strip"); if (!el) return;
+  const el = $("#strip"); if (!el || DRAG.on) return; // a drag in progress keeps its cells
   el.innerHTML = "";
   const c = (ui.tab === "today" || ui.tab === "plan") ? stripCycle() : null;
   el.classList.toggle("hidden", !c);

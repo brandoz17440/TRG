@@ -31,6 +31,12 @@ The full TRG selection program as a single-page web app: 10-day roster strip, ev
 - **Logging:** tap a circle for full reps, tap again to take one off. Tap the weight to change it, type your sets, or set the equipment and step for that lift.
 - Switch this off, or switch off paired lifts, in Setup under **Gym and progression**.
 
+## Moving a session
+
+- Hold a session in the strip at the top for a moment, drag it to another day and let go. The two days swap, and logs stay with their session. **Undo** shows for a few seconds after.
+- It works within one 10-day cycle, on the Day and Plan tabs. Test week days stay put.
+- **Options**, then Move or add a session, does the same from a list and can put two sessions on one day.
+
 ## Weighted vest
 
 - Every push-up and pull-up entry has a **Vest** button: push-up and heave days, Strength 2 push-ups, circuits, finishers and gym entries under Did something else.
