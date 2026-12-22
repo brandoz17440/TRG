@@ -741,7 +741,9 @@ html[data-look="tac"] .vst.on{background:var(--ink)}
 .vwt{display:block}
 table.bm td>div+div{margin-top:4px}
 /* drag a session along the strip, and the toast with Undo (v27) */
-.sc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+header.top,header.top *,nav.tabs,nav.tabs *,button,button *,summary,summary *,.discs,.exh2,.exh2 *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.pressing,body.pressing *:not(input):not(textarea),body.dragging,body.dragging *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+.strip .cells,.strip .sc{touch-action:none}
 .sghost{position:fixed;left:0;top:0;z-index:30;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--kc);color:var(--ki);font-family:var(--num);font-weight:800;font-size:23px;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.45);outline:3px solid var(--ink);outline-offset:0}
 html[data-look="tac"] .sghost{border-radius:0;outline:0;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));font-size:28px}
 body.dragging{cursor:grabbing}
@@ -2192,8 +2194,9 @@ function discRow(o) {
       o.set(i, v == null ? t : v > 1 ? v - 1 : null); show();
     });
     const cancel = () => { clearTimeout(tm); };
-    b.addEventListener("pointerdown", () => { held = 0; clearTimeout(tm); if (!readOnly) tm = setTimeout(() => { held = 1; type(); }, 480); });
+    b.addEventListener("pointerdown", () => { held = 0; clearTimeout(tm); if (!readOnly) tm = setTimeout(() => { held = 1; type(); }, 420); });
     ["pointerup", "pointerleave", "pointercancel"].forEach(t => b.addEventListener(t, cancel));
+    b.addEventListener("touchend", e => { if (held) e.preventDefault(); }, { passive: false }); // letting go of a hold must not tap the sheet that just opened
     b.addEventListener("contextmenu", e => { e.preventDefault(); if (!held && !readOnly && !$("#sheet")) { held = 1; clearTimeout(tm); type(); setTimeout(() => { held = 0; }, 400); } });
     b.addEventListener("keydown", e => { if (e.key === "e") { e.preventDefault(); type(); } });
     show(); paint.push(show); row.append(b);
@@ -3586,7 +3589,7 @@ function viewSetup(v) {
     ui.wipe ? h("div", { class: "stack" }, h("p", { class: "small", text: WEB ? "Erase every day log, cycle review and setting on this device? Export a backup first. This cannot be undone." : "Erase every day log, cycle review and setting, here and in your account? Export a backup first. This cannot be undone." }),
       h("div", { class: "row" }, h("button", { class: "btn bad", type: "button", onclick: wipeAll }, "Erase everything"), h("button", { class: "btn ghost", type: "button", onclick: () => { ui.wipe = false; render(); } }, "Keep my data")))
       : h("button", { class: "btn ghost", type: "button", disabled: readOnly ? true : null, onclick: () => { ui.wipe = true; render(); } }, "Reset all data")));
-  foldSetup(box); v.append(box);
+  foldSetup(box); box.append(h("p", { class: "small ver", text: "Version " + VERSION })); v.append(box);
 }
 // Setup as a short list: tap a line to open it
 const SETG = [["Dates", "Dates"], ["Backup", "Backup"], ["Away dates", "Away dates"], ["Gym", "Gym and progression"], ["1RM estimates", "1RM estimates"], ["Your numbers", "Your numbers"], ["Your kit", "Kit swaps"], ["Exercise names", "Exercise names"], ["Look", "Look"], ["Reference", "Reference"], ["Reset", "Reset"]];
@@ -3895,9 +3898,9 @@ function toast(msg, act, fn) {
   const t = h("div", { class: "toast", id: "toast", role: "status" }, h("span", { text: msg }), act ? h("button", { type: "button", onclick: () => { t.remove(); fn(); } }, act) : null), up = () => { t.style.bottom = ($("nav.tabs").offsetHeight + (document.body.classList.contains("timing") ? $("#timer").offsetHeight : 0) + 10) + "px"; };
   document.body.append(t); up(); toastT = setTimeout(() => t.remove(), act ? 9000 : 4500);
 }
-const DRAG = { on: false };
+const DRAG = { on: false }, VERSION = "28, 23 December 2026";
 (() => {
-  const el = $("#strip"), HOLD = 320; let d = null, tm = 0, mouse = null, skip = 0;
+  const el = $("#strip"), HOLD = 260; let d = null, tm = 0, mouse = null, skip = 0;
   const short = sl => sl.s.kind === "rest" ? "Rest" : (t => t.length > 34 ? t.slice(0, 33).trim() + "…" : t)(plain(sl.s.title)), when = sl => sl.date ? fmt(sl.date) : "D" + (sl.d + 1);
   const cellsOf = () => $$("#strip .sc"), say = (t, sub, bad) => { let m = $("#dsay"); if (!m) { m = h("div", { id: "dsay", class: "dsay", role: "status" }); $("header.top").append(m); } m.innerHTML = ""; m.append(h("b", { text: t }), h("span", { text: sub || "" })); m.classList.toggle("bad", !!bad); };
   function pick(b, x, y) {
@@ -3907,7 +3910,7 @@ const DRAG = { on: false };
     if (sl.ov != null) { toast("Test week days stay put."); return false; }
     if (!f) { toast("That's a rest day. Hold a session and drop it here instead."); return false; }
     const g = h("div", { class: "sghost", style: "--kc:var(--h-" + f[0] + ");--ki:var(--hi-" + f[0] + ")", "aria-hidden": "true", text: f[1] }); document.body.append(g);
-    d = { inst, p, sl, sc, g, to: -1, x, y }; DRAG.on = true; b.classList.add("from"); document.body.classList.add("dragging"); say(short(sl), "Drag it to another day");
+    d = { inst, p, sl, sc, g, to: -1, x, y }; DRAG.on = true; b.classList.add("from"); document.body.classList.add("dragging"); const g0 = getSelection && getSelection(); if (g0 && g0.removeAllRanges) g0.removeAllRanges(); say(short(sl), "Drag it to another day");
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* no vibration */ }
     move(x, y); return true;
   }
@@ -3936,11 +3939,24 @@ const DRAG = { on: false };
       S.moves = Object.assign({}, S.moves); if (before) S.moves[inst.iid] = before; else delete S.moves[inst.iid]; queueSettings(); FX.was = null; render(); toast("Put back as it was.");
     });
   }
-  // touch: hold, then drag. Moving first is an ordinary scroll
-  let t0 = null;
-  el.addEventListener("touchstart", e => { clearTimeout(tm); if (d) { end(false); return; } const b = e.target.closest(".sc"); if (!b || e.touches.length > 1) return; const t = e.touches[0]; t0 = { x: t.clientX, y: t.clientY, b, moved: false }; tm = setTimeout(() => { if (t0) { t0.up = pick(b, t0.x, t0.y); t0.held = true; } }, HOLD); }, { passive: true });
-  el.addEventListener("touchmove", e => { const t = e.touches[0]; if (d) { e.preventDefault(); if (Math.hypot(t.clientX - t0.x, t.clientY - t0.y) > 8) t0.moved = true; move(t.clientX, t.clientY); return; } if (t0 && Math.hypot(t.clientX - t0.x, t.clientY - t0.y) > 9) { clearTimeout(tm); t0 = null; } }, { passive: false });
-  el.addEventListener("touchend", e => { clearTimeout(tm); const q = t0; t0 = null; if (d) { e.preventDefault(); const b = q && !q.moved ? d.p : -1; end(true); if (b >= 0) { skip = 0; cellsOf()[b].click(); } } else if (q && q.held) e.preventDefault(); }, { passive: false });
+  // touch: hold, then drag. The strip handles its own touches from the first moment (preventDefault on touchstart), or iPhones
+  // start selecting text after half a second and cancel the drag. So a plain tap is passed on by hand.
+  let t0 = null; const far = (a, b, n) => Math.hypot(a.clientX - b.x, a.clientY - b.y) > n;
+  el.addEventListener("touchstart", e => {
+    clearTimeout(tm); if (d) { e.preventDefault(); t0 = null; end(false); return; }
+    const b = e.target.closest(".sc"); if (!b || e.touches.length > 1) { t0 = null; return; } e.preventDefault();
+    const t = e.touches[0]; t0 = { x: t.clientX, y: t.clientY, b, moved: false, held: false };
+    tm = setTimeout(() => { if (!t0) return; t0.held = true; pick(b, t0.x, t0.y); }, HOLD);
+  }, { passive: false });
+  el.addEventListener("touchmove", e => {
+    if (!t0) return; e.preventDefault(); const t = e.touches[0]; if (far(t, t0, 9)) t0.moved = true;
+    if (d) move(t.clientX, t.clientY); else if (t0.moved) clearTimeout(tm);
+  }, { passive: false });
+  el.addEventListener("touchend", e => {
+    clearTimeout(tm); const q = t0; t0 = null; if (!q) return; e.preventDefault(); const was = d ? d.p : -1; if (d) end(true);
+    if (q.moved || (q.held && was < 0)) return; // moved, or a day that can't be picked up
+    skip = 0; const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); const c = was >= 0 ? cellsOf()[was] : q.b.isConnected ? q.b : null; if (c) c.click();
+  }, { passive: false });
   el.addEventListener("touchcancel", () => { clearTimeout(tm); t0 = null; end(false); });
   // mouse: drag straight away
   el.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" || e.button) return; const b = e.target.closest(".sc"); if (b) mouse = { x: e.clientX, y: e.clientY, b }; });
@@ -3949,6 +3965,11 @@ const DRAG = { on: false };
   document.addEventListener("keydown", e => { if (e.key === "Escape" && d) { mouse = null; end(false); } });
   el.addEventListener("click", e => { if (skip && performance.now() - skip < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
   el.addEventListener("contextmenu", e => e.preventDefault());
+  // while a finger is on a control, nothing on the page can be selected: holding a set circle has the same problem
+  const press = on => document.body.classList.toggle("pressing", on), off = () => setTimeout(() => press(false), 60);
+  document.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest("button,summary,.strip,nav.tabs")) press(true); }, { passive: true, capture: true });
+  ["touchend", "touchcancel"].forEach(t => document.addEventListener(t, off, { passive: true, capture: true }));
+  document.addEventListener("selectstart", e => { if (document.body.classList.contains("pressing") || DRAG.on) e.preventDefault(); });
   el.addEventListener("dragstart", e => e.preventDefault());
 })();
 
