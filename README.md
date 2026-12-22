@@ -31,6 +31,13 @@ The full TRG selection program as a single-page web app: 10-day roster strip, ev
 - **Logging:** tap a circle for full reps, tap again to take one off. Tap the weight to change it, type your sets, or set the equipment and step for that lift.
 - Switch this off, or switch off paired lifts, in Setup under **Gym and progression**.
 
+## Look and colours
+
+- Setup, **Look**: pick **Topo map** or **Tactical**, light or dark.
+- **Colours:** set the accent, the Phase B accent and a colour for each session type. Each look keeps its own set. The app adjusts a pick where it has to so text stays readable.
+- **Animations** switch off there too, and stay off when your phone's Reduce Motion is on.
+- Swipe left or right on the Day tab to change days.
+
 ## Sharing it
 
 Send the site address. Each person sets their own start date, course and fitness test dates, age, 1RMs, kit, bar and plates in Setup.

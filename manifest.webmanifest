@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#eceee6",
-  "theme_color": "#3f4a2b",
+  "background_color": "#101d26",
+  "theme_color": "#101d26",
   "description": "TRG selection training program: 10-day roster, day sheets, logs and progress.",
   "icons": [
     {
