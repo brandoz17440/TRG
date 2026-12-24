@@ -1028,19 +1028,21 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("pagehide", flushAll);
 function queueSettings() { queue("settings/main", S); }
 
+let SETREADY = false;
 async function initDb() {
   let d = null;
   try { d = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { d = null; }
-  if (!d) { mode = "local"; setSync(); render(); return; }
+  if (!d) { mode = "local"; SETREADY = true; setSync(); render(); return; }
   db = d; mode = "db"; setSync();
   try {
     const u = await window.claude.use("user");
     if (u) { const own = await u.isOwner(); if (!own) { const w = await u.can("data.write"); if (w === false) readOnly = true; } }
   } catch (e) { /* keep inputs; a refused write decides */ }
   setSync();
-  const onErr = e => { lastErr = "Live sync stopped (" + (e && e.code) + "). Reopen the app."; setSync("err"); };
+  const onErr = e => { SETREADY = true; lastErr = "Live sync stopped (" + (e && e.code) + "). Reopen the app."; setSync("err"); };
   let firstS = true;
   db.doc("settings/main").onSnapshot(snap => {
+    if (!SETREADY && (snap.exists || !snap.metadata.fromCache)) { SETREADY = true; if (!snap.exists) setTimeout(render, 0); }
     if (pend.has("settings/main") || busy.has("settings/main")) return;
     if (!snap.exists) {
       if (firstS && !snap.metadata.fromCache) { firstS = false; if (S.a1Start || Object.keys(S.oneRM).length) queueSettings(); }
@@ -3217,7 +3219,7 @@ function navRow(slot) {
 /* ---------------- first-time setup (user's call 24 Dec 2026): a new user enters their own roster and days off, and the program lays itself out from there ---------------- */
 // ui.nu = { step, kind: week | roll | free, week: [Mon..Sun], seg, from, day, set, rule, own, fill, test, course, age }. Nothing saves until "Start the program", except away dates.
 const NUK = [["week", "The same days each week", "Monday to Friday, or any fixed week."], ["roll", "A rotating roster", "Shifts that repeat every 2 to 56 days."], ["free", "No fixed work days", "Every day is open, and the app spaces your rest."]], WDN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], wdOf = iso => modn(dnum(iso) + 3, 7);
-const nuOn = () => !isISO(S.a1Start) && !readOnly && !ui.peek && !ui.sel, NUS = ["Your work pattern", "When you start", "Training and rest days", "Dates and leave", "Your plan"];
+const nuOn = () => (WEB || SETREADY) && !isISO(S.a1Start) && !readOnly && !ui.peek && !ui.sel, NUS = ["Your work pattern", "When you start", "Training and rest days", "Dates and leave", "Your plan"];
 const runsOf = a => a.reduce((o, s) => { const l = o[o.length - 1]; if (l && l.s === s) l.n++; else o.push({ n: 1, s }); return o; }, []);
 function nuDraft() {
   const r = (S.roster || []).find(x => x.base) || null, w = r && patOf(r.seg).length === 7;
@@ -3241,6 +3243,7 @@ function nuPlan(d) {
   return { now: fill ? b : a, typ: fill ? y : x, a: x, b: y, spare, fill };
 }
 function startCard() {
+  if (!WEB && !SETREADY) return h("div", { class: "banner info", text: "Loading your program." });
   if (readOnly) return h("div", { class: "banner info", text: "No start date yet. Below is a sample first session." });
   return h("div", { class: "card stack" }, h("h2", { text: "Set up your program" }), h("p", { class: "small", text: "Enter your work pattern and days off, and the program lays itself out around them. Below is a sample first session." }),
     h("button", { class: "btn pri", type: "button", onclick: () => { ui.peek = false; ui.sel = null; render(); window.scrollTo(0, 0); } }, "Set up my program"));
