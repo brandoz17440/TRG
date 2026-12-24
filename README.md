@@ -53,9 +53,10 @@ The **Coach** tab reads your own log each time you open it. Nothing leaves the d
 Every training day has a **Can't do it today** button (on the Day tab and in the Coach). Give the reason and the app shows you where the session can go before it changes anything.
 
 - **Reasons**: poor sleep, sick, sore or injured, work, weather or kit, or something else. Sick and injured take a number of days.
-- **Plans**: the best fit, two sessions on one day off so nothing drops, another day, or letting it go. Each shows what moves, what drops out and why.
+- **Plans**: a rest day takes a session so nothing drops, your rest days stay and the least important session drops, two sessions share a day off, or you let it go. Each shows what moves, what drops out and why.
 - **Not that day** keeps a session off a date and works the plan out again. A swim you keep off a date stays off it. No swim lands on Christmas Day.
-- **What it protects**: your rest days, the test week, sessions you've done, and recovery between hard sessions (from the SASR guide's recovery windows).
+- **Rest days**: the day you couldn't train counts as rest, so Night 2 or the first day off can take a session. Easier sessions go there first, because sleep after a night shift runs short. If that makes nine training days in a row, the plan says so. **Keep it rest** rules a day out.
+- **What it protects**: the test week, the course taper, sessions you've done, and recovery between hard sessions (from the SASR guide's recovery windows).
 - **What gives way**: a session only pushes out one that matters less. Test days and marches rank first, then runs, strength, swims, push-ups, circuits and easy cardio. Overdue sessions and untried test items rank higher.
 - **Undo** straight after, or **Put it back** on the day itself. The Coach keeps a list of the days you couldn't train.
 
