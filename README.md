@@ -48,6 +48,17 @@ The **Coach** tab reads your own log each time you open it. Nothing leaves the d
 - **How it decides, and your settings**: switch any rule off, or change how many days count as a gap.
 - Away days, rest days and test week days don't count against you. Suggestions start once 8 sessions have come due.
 
+## Can't do it today
+
+Every training day has a **Can't do it today** button (on the Day tab and in the Coach). Give the reason and the app shows you where the session can go before it changes anything.
+
+- **Reasons**: poor sleep, sick, sore or injured, work, weather or kit, or something else. Sick and injured take a number of days.
+- **Plans**: the best fit, two sessions on one day off so nothing drops, another day, or letting it go. Each shows what moves, what drops out and why.
+- **Not that day** keeps a session off a date and works the plan out again. A swim you keep off a date stays off it. No swim lands on Christmas Day.
+- **What it protects**: your rest days, the test week, sessions you've done, and recovery between hard sessions (from the SASR guide's recovery windows).
+- **What gives way**: a session only pushes out one that matters less. Test days and marches rank first, then runs, strength, swims, push-ups, circuits and easy cardio. Overdue sessions and untried test items rank higher.
+- **Undo** straight after, or **Put it back** on the day itself. The Coach keeps a list of the days you couldn't train.
+
 ## Roster
 
 The program runs on a ten-day roster: 2 day, 2 afternoon, 2 night, 4 off. If yours changes, open **Setup**, **Roster**, **Change roster**.

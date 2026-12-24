@@ -799,6 +799,20 @@ html[data-look="tac"] .cdh>b{font-family:var(--stencil);font-weight:400;font-siz
 .rodr .mk{width:28px;height:28px}.rodr select.in{padding-left:8px;padding-right:4px;font-size:16px;min-height:42px}
 .cells.rows{row-gap:5px}html[data-look="topo"] .strip .cells{height:auto}html[data-look="topo"] .strip .cells.rows .sc{min-height:78px}
 @media (max-width:350px){.robr{grid-template-columns:36px 24px 36px minmax(0,1fr) 36px;gap:5px;padding-left:7px}.robr .wtb{width:36px!important}.robr select.in{padding-left:7px;padding-right:2px}.rodr{grid-template-columns:76px minmax(0,1fr) 84px}.rodr .mk{display:none}}
+/* can't do it today (v32) */
+.cantb{width:100%}
+.cant h3{margin:4px 0 -4px}.cant p{margin:0}.cant .chips{gap:8px}
+.plans{display:grid;gap:10px}
+.plan{border:1.5px solid var(--line);border-radius:8px;overflow:hidden}html[data-look="tac"] .plan{border-radius:0}
+.plan.on{border-color:var(--olive);background:var(--surface2)}
+.ph1{display:flex;gap:10px;align-items:center;width:100%;min-height:46px;padding:8px 13px;border:0;background:none;color:var(--ink);font:inherit;font-size:16.5px;text-align:left;cursor:pointer}
+.ph1 .bf{margin-left:auto;flex:none;background:var(--olive);color:var(--on-olive,#fff);font-size:12px}
+.ph1 .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--muted)}.plan.on .dot{border-color:var(--olive);background:radial-gradient(circle,var(--olive) 0 5px,transparent 5.5px)}
+.prows{display:grid;padding:0 13px 10px}
+.prow{display:grid;grid-template-columns:94px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:40px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.3}
+.pd{display:grid;gap:3px;justify-items:start}.pd b{font-size:14px}.pd .chip{font-size:11px}.prow .lnk{font-size:13.5px;min-height:40px;white-space:nowrap}
+.prow.out{color:var(--muted)}.plan .notes{padding:0 13px 12px 30px;font-size:14.5px}
+.cells .sc.out .mk{background:none;box-shadow:inset 0 0 0 1.5px var(--muted);opacity:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -922,7 +936,7 @@ const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
 
 /* ---------------- state ---------------- */
 const DEFPLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
-const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {}, away: [], bar: 20, plates: DEFPLATES, restAuto: true, lift: {}, dbMax: 40, pairs: true, auto: true, tests: {}, coach: {}, roster: [] };
+const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {}, away: [], bar: 20, plates: DEFPLATES, restAuto: true, lift: {}, dbMax: 40, pairs: true, auto: true, tests: {}, coach: {}, roster: [], cant: [], poolShut: {} };
 const DEFKIT = Object.assign({ skip: "Rope", back: "", emc: "A" }, P.defaultKit || {});
 function normS(x) {
   x = x || {};
@@ -937,6 +951,7 @@ function normS(x) {
   o.lift = Object.assign({}, x.lift || {}); o.tests = Object.assign({}, x.tests || {});
   const cc = x.coach || {}; o.coach = { off: Object.assign({}, cc.off), lim: Object.assign({}, cc.lim), snooze: Object.assign({}, cc.snooze), open: Object.assign({}, cc.open), log: Array.isArray(cc.log) ? cc.log.slice() : [], init: !!cc.init };
   o.roster = Array.isArray(x.roster) ? x.roster.filter(okRoster).sort((a, b) => a.from < b.from ? -1 : 1) : [];
+  o.cant = Array.isArray(x.cant) ? x.cant.filter(e => e && e.iid && e.sk && Array.isArray(e.mv) && Array.isArray(e.out) && Array.isArray(e.days)) : []; o.poolShut = Object.assign({}, x.poolShut || {});
   o.away = Array.isArray(x.away) ? x.away.filter(a => a && isISO(a.from) && isISO(a.to) && a.to >= a.from) : [];
   o.extra = {}; Object.keys(x.extra || {}).forEach(k => { if (Array.isArray(x.extra[k]) && x.extra[k].length) o.extra[k] = x.extra[k].filter(e => e && typeof e.at === "number" && (typeof e.t === "number" || e.id)); });
   return o;
@@ -1270,6 +1285,7 @@ function resolve(inst, d) {
     }
   }
   if (inst.pat && ov == null && s.kind === "rest" && s.src === "Your rule") s = RESTX;
+  if (ov == null && date && S.cant && S.cant.length) { const z = skipOf(inst.iid + "_D" + (t + 1), date); if (z) return { inst, d, t, date, s: { kind: "rest", src: "Couldn't train: " + whyT(z.why).toLowerCase() }, key: inst.iid + "_P" + (d + 1) + "-out", ov: null, tpl, phase: tpl.phase, moved: false, skip: z, out: tday(tpl, t).kind === "rest" || extrasOf(inst).some(x => x.t === t) ? null : t }; }
   if (ov == null) { const e = extrasOf(inst).find(x => x.t === t); if (e) return { inst, d, t, date, s: { kind: "rest", src: "Done on D" + (e.at + 1) + " as a second session" }, key: inst.iid + "_P" + (d + 1) + "-free", ov: null, tpl, phase: tpl.phase, moved: false, freed: e.at }; }
   return withEdits({ inst, d, t, date, s, key, ov, tpl, phase: tpl.phase, moved: t !== baseOf(inst)[d] });
 }
@@ -1295,7 +1311,7 @@ function currentSlot() {
 // t = template day; the taper overlay key follows the position the session sits on
 function isDoneT(inst, t) { const a = LOGS[inst.iid + "_D" + (t + 1)], b = LOGS[inst.iid + "_D" + (posOf(inst, t) + 1) + "-ov"]; return !!((a && a.done) || (b && b.done)); }
 const slotDone = sl => !!(sl && LOGS[sl.key] && LOGS[sl.key].done);
-function trainingDays(inst) { return permOf(inst).filter(t => tday(CYC[inst.tpl], t).kind !== "rest").sort((a, b) => a - b); }
+function trainingDays(inst) { return permOf(inst).filter((t, p) => tday(CYC[inst.tpl], t).kind !== "rest" && !(inst.start && S.cant && S.cant.length && skipOf(inst.iid + "_D" + (t + 1), slotDate(inst, p)) && !extrasOf(inst).some(e => e.t === t))).sort((a, b) => a - b); }
 function swapVisible(slot) { if (S.testPassed) return false; if (isISO(S.testDate) && slot.date) return dnum(slot.date) < dnum(S.testDate); return true; }
 function masDist(mode) { const m = parseTime(S.tt1600); if (!m) return null; return Math.round(1600 / (m * 60) * mode * 1.2); }
 
@@ -2868,7 +2884,7 @@ function dayBlock(slot) {
     el.append(h("div", { class: "banner test" }, lab + (planned.kind !== "rest" ? " Replaces: " : ""), planned.kind !== "rest" ? h("span", { html: planned.title }) : null));
   }
   }
-  if (s.kind === "rest") { hero.append(h("h1", { text: "Rest" }), when === "Rest day" ? "" : h("div", { class: "meta" }, h("span", { text: when }))); el.append(restBlock(slot)); addXs(); const mc = moveCard(slot); if (mc) el.append(mc); el.append(navRow(slot)); return el; }
+  if (s.kind === "rest") { hero.append(h("h1", { text: "Rest" }), when === "Rest day" || slot.skip ? "" : h("div", { class: "meta" }, h("span", { text: when }))); if (slot.skip) el.append(h("div", { class: "banner info stack" }, h("div", null, h("b", { text: "You couldn't train. " }), skipText(slot.skip)), readOnly ? null : h("button", { type: "button", class: "btn ghost sm", onclick: () => undoCant(slot.skip) }, "Put it back"))); el.append(restBlock(slot)); addXs(); const mc = moveCard(slot); if (mc) el.append(mc); el.append(navRow(slot)); return el; }
   hero.append(h("h1", { html: s.title }));
   const meta = [s.src ? "<b>" + s.src + "</b>" : "", s.venue, s.dress, s.inten && s.inten !== "-" ? s.inten : "", X ? "" : when].filter(Boolean).map(x => "<span>" + x + "</span>").join("");
   hero.append(h("div", { class: "meta", html: meta }));
@@ -2885,6 +2901,7 @@ function dayBlock(slot) {
   const ob = readOnly ? null : h("button", { type: "button", class: "btn ghost", "aria-expanded": String(optOn), onclick: () => { ui.opt = optOn ? null : slot.key; ui.renOpen = false; render(); } }, optOn ? "Close" : "Options");
   if (subOn) el.append(subCard(slot, db_), ob ? h("div", { class: "optrow" }, ob) : "");
   else el.append(h("div", { class: "quick" + (ob ? " acts" : "") }, db_, ob));
+  if (!X) { const cb = cantBtn(slot), cf = slot.inst ? cameFrom(slot) : null; if (cb && !subOn) el.append(cb); if (cf) el.append(cf); }
   if (optOn && ob) el.append(optPanel(slot, X, subOn));
   const mark = el.children.length;
   // prescription
@@ -3052,7 +3069,7 @@ function subCard(slot, db_) {
   const ct = h("button", { type: "button", class: "done", "aria-pressed": String(done) }, done ? "✓ Counts as the planned session" : "Count it as the planned session");
   ct.addEventListener("click", () => { const on = ct.getAttribute("aria-pressed") !== "true"; ct.setAttribute("aria-pressed", String(on)); ct.textContent = on ? "✓ Counts as the planned session" : "Count it as the planned session"; cur.counts = on; save(); setVal(slot, "$done", on); if (on) $$("[data-carry]", ct.closest("section") || document).forEach(x => x._commit && x._commit()); if (slot.lad) render(); });
   if (isRest) box.append(chips, h("label", { class: "f" }, "Notes: why you rested and any recovery", nt),
-    h("p", { class: "small", text: "Rest or recovery in place of the session. The planned session stays missed" + (slot.lad ? ", so the " + slot.lad.L.name.toLowerCase() + " holds at its current step" : "") + "." }));
+    h("p", { class: "small", text: "Rest or recovery in place of the session. The planned session stays missed" + (slot.lad ? ", so the " + slot.lad.L.name.toLowerCase() + " holds at its current step" : "") + "." }), canCant(slot) ? h("button", { type: "button", class: "btn ghost", onclick: () => openCant(slot) }, "Fit the session in on another day") : "");
   else box.append(...[inp1("what", "What you did", "text", cur.type === SUB_GYM ? "e.g. Hotel gym, upper body" : "e.g. 12km coastal hike, 15kg pack"), chips,
     cur.type === SUB_GYM ? h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric")) : h("div", { class: "flds c3" }, inp1("mins", "Minutes", "numeric"), inp1("km", "Distance (km)", "decimal"), inp1("kg", "Pack / load (kg)", "decimal")),
     cur.type === SUB_GYM ? gymList(slot, cur, save) : null,
@@ -3144,11 +3161,11 @@ function moveCard(slot, bare) {
     ui.flash = txt(h("i", { html: other.s.title })) + " added as a second session on D" + (d + 1) + ". D" + (p + 1) + (other.date ? " (" + fmt(other.date) + ")" : "") + " is now a rest day.";
     render(); window.scrollTo(0, 0);
   });
-  const moved = isMoved(inst) || extrasOf(inst).length > 0;
+  const moved = isMoved(inst) || extrasOf(inst).length > 0 || (S.cant || []).some(e => e.iid === inst.iid);
   const inner = h("div", { class: (bare ? "" : "refbody ") + "stack" }, bare ? h("h3", { text: "Move or add a session" }) : null,
       h("p", { class: "small", text: "Swap this day with any other day in " + inst.iid + ", rest days included (recalled to work, shifts changed). Test-week days stay put. Logs stay with each session. Quicker: hold a session in the strip at the top and drag it to another day." }), sel,
       h("p", { class: "small", text: "Or do two sessions today: pull one in from another day of " + inst.iid + " (that day turns rest), or write your own extra session." }), add,
-      moved ? h("button", { class: "btn ghost", type: "button", onclick: () => { if (readOnly) return; S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); ui.flash = "Every " + inst.iid + " session is back on its program day, one a day."; render(); window.scrollTo(0, 0); } }, "Put " + inst.iid + " back as planned") : null);
+      moved ? h("button", { class: "btn ghost", type: "button", onclick: () => { if (readOnly) return; S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; S.cant = (S.cant || []).filter(e => e.iid !== inst.iid); extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); ui.flash = "Every " + inst.iid + " session is back on its program day, one a day."; render(); window.scrollTo(0, 0); } }, "Put " + inst.iid + " back as planned") : null);
   return bare ? inner : h("details", { class: "ref mv" + (moved ? " on" : "") }, h("summary", { text: moved ? "Move a session (this cycle has changes)" : "Move a session" }), inner);
 }
 function restBlock(slot) {
@@ -3300,7 +3317,7 @@ function viewCycle(v) {
     });
   }
   box.append(list);
-  if ((isMoved(inst) || extrasOf(inst).length) && !readOnly) box.append(h("button", { class: "btn ghost", type: "button", onclick: () => { S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); render(); } }, "Put " + inst.iid + " back as planned"));
+  if ((isMoved(inst) || extrasOf(inst).length || (S.cant || []).some(e => e.iid === inst.iid)) && !readOnly) box.append(h("button", { class: "btn ghost", type: "button", onclick: () => { S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; S.cant = (S.cant || []).filter(e => e.iid !== inst.iid); extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); render(); } }, "Put " + inst.iid + " back as planned"));
   if (tpl.dropped) box.append(h("p", { class: "small", html: "<b>Not run from the source this cycle:</b> " + tpl.dropped }));
   // review
   const R = REV[inst.iid] || { iid: inst.iid, v: {} };
@@ -3505,6 +3522,8 @@ const SHIFTN = { DAY: "Day shift", ARVO: "Arvo shift", NIGHT: "Night shift", OFF
 function reviewStats(from) {
   const today = todayISO(), T = {}, W = {}; let due = 0;
   if (isISO(S.a1Start)) SCHED.seq.forEach(inst => { if (!inst.start || inst.start > today) return; for (let p = 0; p < lenOf(inst); p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today || (from && sl.date < from) || sl.ov != null || awayOf(sl.date)) continue;
+    // a day lost to poor sleep or work counts against that shift, and a session dropped for it counts as missed. Sick, sore and weather days don't
+    if (sl.skip && /^(sleep|work)$/.test(sl.skip.why)) { const sh = shiftAt(inst, p), w = W[sh] = W[sh] || { due: 0, done: 0 }; w.due++; due++; const k = sl.out != null && typeOf(tday(CYC[inst.tpl], sl.out), sl.out); if (k) { const e = T[k] = T[k] || { due: 0, done: 0, last: "" }; e.due++; } }
     [sl].concat(extraSlots(sl)).forEach(x => { if (!x.s || x.s.kind === "rest" || x.custom) return; const ok = slotDone(x) || !!loggedFull(x); if (sl.date === today && !ok) return; due++;
       const sh = shiftAt(inst, p), w = W[sh] = W[sh] || { due: 0, done: 0 }; w.due++; if (ok) w.done++; const k = typeOf(tplS(inst, x), x.t); if (!k) return; const e = T[k] = T[k] || { due: 0, done: 0, last: "" }; e.due++; if (ok) e.done++; }); } });
   // last time each type was done, away days included
@@ -3535,8 +3554,8 @@ function layoutIdea(R) {
 function layoutTargets(o) { const today = todayISO(); return SCHED.seq.filter(inst => { if (CYC[inst.tpl].phase !== "A" || !inst.start || endN(inst) <= dnum(today)) return false; const a = posKind(inst, o.a), b = posKind(inst, o.b); if (a !== o.pa || b !== o.pb) return false; return slotDate(inst, a) > today && slotDate(inst, b) > today && ![a, b].some(p => slotDone(resolve(inst, p))); }); }
 const tName = k => (RTYPES.find(x => x[0] === k) || [])[1], one = { march: "pack march", ph: "push-up and heave day", str2: "Strength 2", str1: "Strength 1", swim: "swim", gpp: "circuit", run: "run" };
 const barRow = (l, a, b, col) => h("div", { class: "sbar" }, h("span", { text: l }), h("span", { class: "sbt" }, h("i", { style: "width:" + Math.round(100 * a / Math.max(1, b)) + "%;background:" + col })), h("b", { text: a + " of " + b }));
-const CRULES = [["layout", "Moving sessions to the days you train", "Looks at your record on each shift"], ["missed", "Catching up a missed session", "Swaps it with one that can wait, later in the same cycle"], ["gap", "Long gaps", "Uses the limits below"], ["march", "5km march target", "Until you're under 40:00"],
-  ["test", "Untested items", "Points to the next session where you can try one"], ["ladder", "Repeats you've already done", "When a held run or march keeps you off the next kind"], ["lift", "Lifts that stall", "Four sessions without a better estimate"], ["reps", "Push-up fade", "Last set 60% of the first, or less"], ["pace", "Run pacing", "Last rep 12% slower than the first, or worse"], ["rest", "Too many days in a row", "More than 8, the most the program runs"]];
+const CRULES = [["layout", "Moving sessions to the days you train", "Looks at your record on each shift"], ["missed", "Catching up a missed session", "Finds it a later day in the same cycle"], ["gap", "Long gaps", "Uses the limits below"], ["march", "5km march target", "Until you're under 40:00"],
+  ["test", "Untested items", "Points to the next session where you can try one"], ["ladder", "Repeats you've already done", "When a held run or march keeps you off the next kind"], ["lift", "Lifts that stall", "Four sessions without a better estimate"], ["reps", "Push-up fade", "Last set 60% of the first, or less"], ["pace", "Run pacing", "Last rep 12% slower than the first, or worse"], ["rest", "Too many days in a row", "More than 8, the most the program runs"], ["why", "What keeps stopping you", "The same reason on the same shift, three times in 40 days"]];
 const isLegs = k => k === "str1" || k === "str2" || k === "run", slT = sl => sl && sl.s && sl.s.kind !== "rest" && !sl.custom && sl.inst && CYC[sl.inst.tpl] ? typeOf(tplS(sl.inst, sl), sl.t) : "";
 const dayN = (iso, n) => fromNum(dnum(iso) + n), okS = sl => !!sl && (slotDone(sl) || !!loggedFull(sl)), nice = iso => iso === todayISO() ? "today" : iso === dayN(todayISO(), 1) ? "tomorrow" : "on " + fmt(iso), Cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const openDay = iso => () => { ui.tab = "today"; ui.fromCycle = null; ui.sel = { date: iso }; render(); window.scrollTo(0, 0); };
@@ -3554,13 +3573,16 @@ function coachItems(R) {
   if (now && now.inst && SCHED.by[now.inst.iid]) { const inst = now.inst; let best = null;
     for (let p = 0; p < now.d; p++) { const x = resolve(inst, p), k = slT(x), nx = k && need(k); if (!k || x.ov != null || okS(x) || awayOf(x.date) || nx == null || x.date >= dayN(today, -1)) continue; // yesterday may just not be ticked yet
       for (let q = now.d; q < lenOf(inst); q++) { const y = resolve(inst, q), ky = slT(y), ny = ky && need(ky); if (!ky || ky === k || y.ov != null || okS(y) || awayOf(y.date) || ny == null || ny > nx - .3) continue; const sc = nx - ny + (shiftRate(R, inst, q) || .5) * .5; if (!best || sc > best.sc) best = { sc, p, q, k, ky, x, y }; } }
-    if (best) add("missed", "missed:" + best.x.key, "Catch up the " + one[best.k] + " " + nice(best.y.date), "It was due " + fmt(best.x.date) + ". The " + one[best.ky] + " can best afford to drop out this cycle.", "Swap them", () => moveIt(inst, best.p, best.q), { key: best.x.key }); }
+    if (best) add("missed", "missed:" + best.x.key, "Catch up the " + one[best.k] + " " + nice(best.y.date), "It was due " + fmt(best.x.date) + ". There's room for it later in " + inst.iid + ". See the options and what each one costs you.", "Fit it in", () => openCant(best.x), { key: best.x.key }); }
   const o = layoutIdea(R); if (o) { const to = layoutTargets(o); if (to.length) add("layout", "layout:" + o.a, "Move the " + one[o.a] + " to D" + (o.pb + 1) + " and the " + one[o.b] + " to D" + (o.pa + 1),
     "You've done " + frac(shiftAt(o.inst, o.pb)) + " sessions on " + on(shiftAt(o.inst, o.pb)) + " and " + frac(shiftAt(o.inst, o.pa)) + " on " + on(shiftAt(o.inst, o.pa)) + ". The " + one[o.a] + " matters more right now." + (o.pk === "str2" && o.a === "march" ? " Strength 2 is the day before, so go lighter on the deadlift and lunge ahead of a time-target march." : ""),
     "Swap them in " + (to.length === 1 ? to[0].iid : "the next " + to.length + " cycles"), () => { const was = clone(S.moves || {}), lg = clone(S.coach), e = R.T[o.a]; to.forEach(i => swapDays(i, o.pa, o.pb)); setCoach(c => { delete c.open["layout:" + o.a]; c.log.push({ id: "layout", t: Cap(one[o.a]) + " moved to D" + (o.pb + 1), since: today, closed: today, k: o.a, was: [e.done, e.due] }); }); render(); toast("Swapped from " + to[0].iid + " to " + to[to.length - 1].iid + ". You can still drag any day.", "Undo", () => { S.moves = was; S.coach = lg; queueSettings(); render(); toast("Put back as it was."); }); }); }
   const m = L.map(x => ({ t: march5(x), kg: packKg(x) || 20, x })).filter(r => r.t && r.kg >= 20).sort((a, b) => a.t - b.t)[0];
   if (m && m.t >= 40 && testOn) { const nx = nextOf("march"); add("march", "march", "Find " + fmtMin(m.t - 40) + " on the 5km march", "Best is " + fmtMin(m.t) + " on " + fmt(m.x.date, { weekday: undefined }) + ". Under 40:00 takes about " + Math.ceil((m.t - 40) / 5 * 60) + " seconds off each km, with " + dt + " days left." + (nx ? " Next march: " + plain(nx.s.title) + " " + nice(nx.date) + "." : "")); }
   RTYPES.map(([k, n]) => ({ k, n, tg: limOf(k), e: R.T[k] })).filter(x => x.e && x.e.ago > x.tg).sort((a, b) => b.e.ago / b.tg - a.e.ago / a.tg).slice(0, 3).forEach(x => { const nx = nextOf(x.k); add("gap", "gap:" + x.k, x.n + ": " + x.e.ago + " days since the last one", "Your limit is " + x.tg + " days. " + x.e.done + " of " + x.e.due + " done so far." + (nx ? " Next: " + nice(nx.date).replace(/^on /, "") + "." : ""), nx ? "Open it" : "", nx ? openDay(nx.date) : null, { k: x.k }); });
+  // the same reason on the same shift, again and again
+  const rc = {}; (S.cant || []).forEach(e => { const inst = SCHED.by[e.iid], d0 = e.days[0]; if (!inst || !/^(sleep|work)$/.test(e.why) || dnum(today) - dnum(d0) > 40) return; const sh = shiftAt(inst, dnum(d0) - dnum(inst.start)), k = e.why + ":" + sh; (rc[k] = rc[k] || []).push(e); });
+  Object.keys(rc).forEach(k => { const L0 = rc[k], [w, sh] = k.split(":"); if (L0.length < 3) return; add("why", "why:" + k, (w === "sleep" ? "Poor sleep" : "Work") + " keeps costing you " + on(sh), L0.length + " sessions in 40 days: " + L0.map(e => e.miss).join(", ") + ". Hold and drag your most important session off that shift for the coming cycles.", "", null); });
   // held behind the calendar on a session you've already repeated
   for (let n = 0, seen = {}; n < 11; n++) { const sl = slotFor(dayN(today, n)); if (!sl || sl.after) break; if (!sl.adj || !sl.planned || okS(sl) || !sl.lad || seen[sl.lad.L.id]) continue; const held = plain(sl.s.title), as = plain(sl.planned.title), key = held.replace(/:.*/, ""), times = L.filter(x => x.done && x.kind === sl.s.kind && titleOf(x).replace(/:.*/, "") === key).length;
     if (sl.lad.L.id === "run" && as.replace(/:.*/, "") !== key && times >= 4 && (seen.run = 1)) add("ladder", "ladder:" + sl.key, "Do " + as + " " + nice(sl.date), "Missed runs have you repeating " + held + ", and you've done " + times + " " + key + " sessions already. Doing this one as written catches you up to the calendar.", "Do it as written", () => { setVal(sl, "$asWritten", true); setCoach(c => { delete c.open["ladder:" + sl.key]; c.log.push({ id: "ladder", t: as + " as written " + nice(sl.date), since: today, closed: today }); }); render(); toast(as + " is set for " + fmt(sl.date) + ".", "Undo", () => { setVal(sl, "$asWritten", false); setCoach(c => { c.log.pop(); }); render(); }); }); }
@@ -3582,7 +3604,7 @@ function coachNow() {
     const ids = {}; all.forEach(x => { ids[x.id] = x; }); const open = clone(C.open), log = []; let ch = false;
     live.forEach(x => { if (!open[x.id]) { open[x.id] = { t: x.t, since: today }; ch = true; } });
     Object.keys(open).forEach(id => { if (ids[id]) return; const e = open[id], [kind, arg] = [id.split(":")[0], id.slice(id.indexOf(":") + 1)]; delete open[id]; ch = true; const row = testRows().find(r => r.id === arg), t = R.T[arg];
-      const ok = kind === "gap" ? t && t.last >= e.since : kind === "test" ? row && row.st !== "none" : kind === "march" ? (testRows().find(r => r.id === "march") || {}).st === "met" : kind === "reps" ? true : kind === "missed" ? !!(LOGS[arg] && LOGS[arg].done) : false; if (ok) log.push({ id, t: kind === "test" ? Cap(e.t.replace(/^Try (a |one )?/, "")) : kind === "missed" ? "Caught up: " + plain((LOGS[arg] || {}).title || "") : e.t, since: e.since, closed: today }); });
+      const ok = kind === "gap" ? t && t.last >= e.since : kind === "test" ? row && row.st !== "none" : kind === "march" ? (testRows().find(r => r.id === "march") || {}).st === "met" : kind === "reps" || kind === "why" ? true : kind === "missed" ? !!(LOGS[arg] && LOGS[arg].done) : false; if (ok) log.push({ id, t: kind === "test" ? Cap(e.t.replace(/^Try (a |one )?/, "")) : kind === "missed" ? "Caught up: " + plain((LOGS[arg] || {}).title || "") : e.t, since: e.since, closed: today }); });
     let init = !!C.init; const inst = SCHED.seq.filter(x => CYC[x.tpl].phase === "A" && x.start > today && !x.pat && isMoved(x) && posKind(x, "march") >= 0 && posKind(x, "march") !== 7);
     if (!init) { init = true; ch = true; if (inst.length >= 3 && !C.log.some(x => x.id === "layout")) { const e = R.T.march || { done: 0, due: 0 }; log.push({ id: "layout", t: "Pack march moved to D" + (posKind(inst[0], "march") + 1), since: today, closed: today, k: "march", was: [e.done, e.due] }); } }
     if (ch) setCoach(c => { c.open = open; c.init = init; c.log = c.log.concat(log); });
@@ -3609,7 +3631,7 @@ function todayCard(R) {
   }
   if (c === "rest" || c === "done") { const n = nx && nx.s ? nt : ""; if (n) notes.push("Tomorrow: " + n + "."); }
   const f = famOf(sl.s); box.className = "card stack cday " + c; box.style.cssText = "--sc:var(--h-" + (f ? f[0] : "rest") + ");--sci:var(--hi-" + (f ? f[0] : "rest") + ")";
-  box.append(h("div", { class: "cdh" }, h("span", { class: "small", text: "Today, " + fmt(today) }), h("b", { text: title }), h("span", { class: "call", text: call })), notes.length ? h("ul", { class: "notes" }, notes.map(n => h("li", { text: n }))) : null, h("button", { type: "button", class: "btn ghost sm", onclick: openDay(today) }, "Open today"));
+  box.append(h("div", { class: "cdh" }, h("span", { class: "small", text: "Today, " + fmt(today) }), h("b", { text: title }), h("span", { class: "call", text: call })), notes.length ? h("ul", { class: "notes" }, notes.map(n => h("li", { text: n }))) : null, h("div", { class: "row" }, h("button", { type: "button", class: "btn ghost sm", onclick: openDay(today) }, "Open today"), canCant(sl) ? h("button", { type: "button", class: "btn ghost sm", onclick: () => openCant(sl) }, "Can't do it today") : null));
   return box;
 }
 // one report per cycle, newest first
@@ -3617,7 +3639,7 @@ function cycleReport(inst) {
   const today = todayISO(), miss = [], end = endN(inst); let due = 0, done = 0, away = 0;
   for (let p = 0; p < lenOf(inst); p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today || sl.ov != null) continue; [sl].concat(extraSlots(sl)).forEach(x => { if (!x.s || x.s.kind === "rest" || x.custom) return; const ok = okS(x); if (sl.date === today && !ok) return; if (awayOf(sl.date) && !ok) { away++; return; } due++; if (ok) done++; else miss.push(plain(x.s.title).split(":")[0]); }); }
   const inC = x => x.date >= inst.start && dnum(x.date) <= end, L = logsSorted(), I = L.filter(inC), lines = [];
-  if (miss.length) lines.push(["Missed", miss.join(", ")]); if (away) lines.push(["Away", away + " session" + (away > 1 ? "s" : "") + " left out"]);
+  if (miss.length) lines.push(["Missed", miss.join(", ")]); const ce = (S.cant || []).filter(e => e.iid === inst.iid), dr = ce.reduce((a, e) => a.concat(e.out.map(o => o.t)), []); if (ce.length) lines.push(["Changed", ce.map(e => fmt(e.days[0], { weekday: undefined }) + " " + whyT(e.why).toLowerCase()).join(", ") + (dr.length ? ". Dropped: " + dr.join(", ") : "")]); if (away) lines.push(["Away", away + " session" + (away > 1 ? "s" : "") + " left out"]);
   const lf = LIFTS.map(n => { const a = I.map(x => logE1rm(x, n)).filter(Boolean), b = L.filter(x => x.date < inst.start).map(x => logE1rm(x, n)).filter(Boolean); if (!a.length || !b.length) return null; const u = Math.max.apply(null, a), w = Math.max.apply(null, b); return { n, u, d: u - w }; }).filter(x => x && x.d > .5).sort((a, b) => b.d - a.d).slice(0, 3);
   if (lf.length) lines.push(["Stronger", lf.map(x => nm(x.n) + " est. 1RM " + kgT(Math.round(x.u)) + " kg, up " + kgT(Math.round(x.d))).join("; ")]);
   const P = { push: 0, pull: 0 }; I.forEach(x => repSets(x).forEach(q => { if (x.kind === "ph" || x.kind === "str") P[q.f] += q.r; })); if (P.push || P.pull) lines.push(["Reps", P.push + " push-ups, " + P.pull + " pull-ups in logged sets"]);
@@ -3639,6 +3661,7 @@ function viewCoach(v) {
       later ? h("button", { type: "button", class: "lnk", onclick: () => { setCoach(c => { c.snooze = {}; }); render(); } }, "Bring back " + later + " you put off") : null));
     const lg = S.coach.log.slice().reverse().slice(0, 8);
     if (lg.length) box.append(secList("What's changed", "Suggestions you acted on or sorted, and how they've gone since", lg.map(x => { let v0 = "Sorted", w = x.since === x.closed ? fmt(x.closed, { weekday: undefined }) + "." : "Raised " + fmt(x.since, { weekday: undefined }) + ", sorted " + fmt(x.closed, { weekday: undefined }) + "."; if (x.k) { const q = reviewStats(x.closed).T[x.k] || { done: 0, due: 0 }; v0 = q.due ? q.done + " of " + q.due : "Waiting"; w = "Since " + fmt(x.closed, { weekday: undefined }) + (q.due ? "" : ", none due yet") + ". Before that: " + x.was[0] + " of " + x.was[1] + "."; } else if (x.id === "ladder") v0 = "Set"; return [x.t, v0, w]; })));
+    const cl = (S.cant || []).slice().reverse().slice(0, 6); if (cl.length) box.append(secList("Days you couldn't train", "What stopped you and where the session went", cl.map(e => { const m = e.mv.find(x => e.miss.indexOf(x.t) >= 0), lg = m && LOGS[m.k]; return [fmt(e.days[0], { weekday: undefined }) + ": " + e.miss, m ? lg && lg.done ? "Done" : m.to < today ? "Not done" : "Moved" : "Let go", whyT(e.why) + "." + (m ? " Now " + fmt(m.to) + "." : "") + (e.out.length && m ? " Dropped: " + e.out.map(o => o.t).join(", ") + "." : "")]; })));
     const col = { DAY: "var(--day)", ARVO: "var(--arvo)", NIGHT: "var(--night)", OFF: "var(--off)" };
     box.append(h("div", { class: "card stack" }, h("h2", { text: "When you train" }), h("p", { class: "small", text: "Sessions done out of due, by the shift you were on that day." }), h("div", null, ["DAY", "ARVO", "NIGHT", "OFF"].filter(k => R.W[k]).map(k => barRow(SHIFTN[k], R.W[k].done, R.W[k].due, col[k]))),
       h("h3", { text: "By session" }), h("div", null, RTYPES.filter(x => R.T[x[0]]).map(([k, n]) => barRow(n, R.T[k].done, R.T[k].due, "var(--k-" + ({ str1: "str", str2: "str", run: "run", swim: "swim", gpp: "gpp", march: "pack", ph: "gpp" })[k] + ")")))));
@@ -3763,6 +3786,167 @@ function lastKm(key) { let last = ""; for (let k = 5; k <= 15; k++) if (LOGS[key
 function avgT(key) { const t = [1, 2, 3, 4, 5, 6].map(i => parseTime(bmVal(key, "lg0:" + i + ":Time"))).filter(x => x); return t.length ? fmtMin(t.reduce((a, b) => a + b, 0) / t.length) + " (" + t.length + " reps)" : ""; }
 
 /* ---------------- setup ---------------- */
+/* ---------------- can't do it today (user's call 24 Dec 2026): works out where a missed session goes, and what gives way ---------------- */
+// S.cant = [{ id, iid, days: [iso], why, hrs, area, made, was: { m, x }, now, nowx, sk: { sessionKey: iso }, mv: [{ k, t, from, to }], out: [{ k, t, y }], miss }]
+// sk marks what sits on a day you couldn't train, so that day reads as rest. User's calls: show the plan first, offer both dropping and doubling up, ask about sleep only here.
+const WHYS = [["sleep", "Poor sleep"], ["sick", "Sick"], ["sore", "Sore or injured"], ["work", "Work or no time"], ["venue", "Weather, venue or kit"], ["other", "Something else"]], whyT = w => (WHYS.find(x => x[0] === w) || ["", "Couldn't train"])[1];
+let SKC = { src: null, ix: {} };
+function skipOf(key, date) { if (SKC.src !== S.cant) { const ix = {}; (S.cant || []).forEach(e => Object.keys(e.sk || {}).forEach(k => { ix[k + "|" + e.sk[k]] = e; })); SKC = { src: S.cant, ix }; } return SKC.ix[key + "|" + date] || null; }
+const NOPE = date => /-12-25$/.test(date); // the pool is shut on Christmas Day (user, 24 Dec 2026)
+const cKind = (s, t) => !s || s.kind === "rest" ? "" : s.kind === "test" ? "test" : /Course Day 1/i.test(s.title || "") ? "sim" : typeOf(s, t == null ? 1 : t) || s.kind;
+const wet = s => s.kind === "swim" || /pool|water|swim/i.test(s.title || "");
+function sMins(s) { const t = String(s.title || ""), h1 = /([\d.]+)\s*hours?/.exec(t), m = /(\d+)\s*min/.exec(t); return h1 ? +h1[1] * 60 : m ? +m[1] : s.kind === "test" ? 90 : /simulation/i.test(t) ? 120 : /9km|10km/.test(t) ? 60 : 55; }
+// what each session is worth keeping. Order: test practice, pack march, first run, strength, second run, swim, push-ups, course drills, circuit, machine cardio
+const WORTH = { test: 60, sim: 60, march: 10, run: 8.5, str1: 7.5, str2: 7.5, swim: 6, ph: 5.5, diary: 5, gpp: 3, cardio: 1.5 };
+const AREAS = [["legs", "Legs or feet"], ["back", "Back"], ["upper", "Upper body"]], AREAOK = { legs: ["swim", "ph"], back: ["swim"], upper: ["run"] };
+const nameOf = (inst, t) => { const s = tday(CYC[inst.tpl], t); return s.kind === "rest" ? "Rest" : plain(s.title).split(":")[0]; };
+const lowN = n => /^(GPP|SF|TRG|ESD|MAS|Strength)/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1);
+// recovery: how much a pair of sessions g days apart costs. Built on the SASR guide's windows (strength 48-72 h, hard aerobic work 40-60 h) and its own week, which alternates strength and running
+const GAPS = { "str1+str1": [15, 6], "str2+str2": [15, 6], "run+run": [10, 2], "march+march": [20, 12, 6, 3], "swim+swim": [2], "ph+ph": [6, 2], "gpp+gpp": [3], "diary+diary": [6], "str1+str2": [12], "march+str2": [8, 1], "march+str1": [5], "march+run": [4], "run+str1": [1], "run+str2": [1], "ph+str1": [2], "ph+str2": [1], "gpp+str1": [1], "gpp+str2": [1], "diary+march": [4] };
+const cPen = (a, b, g) => /^(test|sim)$/.test(a) || /^(test|sim)$/.test(b) ? (g === 1 ? (/^(swim|cardio)$/.test(a) || /^(swim|cardio)$/.test(b) ? 1 : 6) : 0) : (GAPS[[a, b].sort().join("+")] || [])[g - 1] || 0;
+/* plans for one cycle. q: { why, days: [iso], hrs, area, ban: { "kind|iso": 1 } } */
+function cantPlans(inst, q) {
+  const N = lenOf(inst), today = todayISO(), R = reviewStats(), need = needFn(R), cur = permOf(inst), full = permFull(inst), X = extrasOf(inst), tpl = CYC[inst.tpl], day = p => slotDate(inst, p), taper = inst.tpl === "S9";
+  const isB = p => q.days.indexOf(day(p)) >= 0, busy = p => X.some(e => e.at === p) || X.some(e => e.t === cur[p]);
+  const slots = Array.from({ length: N }, (_, p) => resolve(inst, p)), B = [], Q = [];
+  for (let p = 0; p < N; p++) { const sl = slots[p]; if (sl.ov != null || okS(sl) || sl.skip || busy(p)) continue; if (isB(p)) { if (sl.s.kind !== "rest" || (q.why === "sore" || q.why === "venue") && roomAt(inst, p) > 0) B.push(p); continue; } if (sl.date < today || awayOf(sl.date)) continue; if (sl.s.kind !== "rest" || roomAt(inst, p) > 0) Q.push(p); }
+  const miss = B.filter(p => slots[p].s.kind !== "rest").map(p => cur[p]); if (!miss.length) return null;
+  const P0 = B.concat(Q), info = {}, runsDone = slots.filter(sl => okS(sl) && slT(sl) === "run").length, lastDrop = (S.cant || []).filter(e => e.iid !== inst.iid).slice(-1)[0], after = k => { for (let n = endN(inst) + 1; n < endN(inst) + 40; n++) { const sl = slotFor(fromNum(n)); if (!sl || sl.after) return null; if (sl.s && sl.s.kind !== "rest" && sl.ov == null && slT(sl) === k) return n; } return null; };
+  const untried = !S.testPassed && testRows().some(r => r.st === "none" && (TRY[r.id] || []).indexOf("swim") >= 0), runsLeft = P0.filter(p => cKind(tday(tpl, cur[p]), cur[p]) === "run").length;
+  P0.forEach(p => { const t = cur[p], s = tday(tpl, t), k = cKind(s, t); if (!k) { info[t] = { t, k: "" }; return; }
+    let v = WORTH[k] != null ? WORTH[k] : 4; const n = need(k), e = R.T[k], nx = after(k); if (k === "run" && (runsDone || runsLeft > 1)) v = 6.5; if (n != null) v += Math.min(2, n) * 2;
+    if (nx != null && e && e.last) { const g = nx - dnum(e.last), lim = limOf(k); if (g > lim) v += Math.min(4, (g - lim) * .4); } if (lastDrop && (lastDrop.out || []).some(o => o.y === k)) v += 2; if (k === "swim" && untried) v += 1.5; const w0 = (k === "run" && (runsDone || runsLeft > 1) ? 6.5 : WORTH[k] != null ? WORTH[k] : 4) + Math.min(1, n || 0); if (taper) v *= .4; else if (miss.indexOf(t) >= 0 && v > 5) v += 6; // you asked to keep it, so losing it costs more
+    info[t] = { t, s, k, w: w0, v, m: sMins(s), wet: wet(s) }; });
+  const ez = q.easy, fit = (x, p) => { const d = day(p); if ((q.ban || {})[x.k + "|" + d] || (x.wet && (NOPE(d) || (S.poolShut || {})[d]))) return false; if (!isB(p)) return true;
+    if (q.why === "sore") return (AREAOK[q.area] || []).indexOf(x.k) >= 0; if (q.why === "venue") return !miss.some(t => t === x.t) && !(info[miss[0]].wet && x.wet); return !!ez && (x.k === "swim" || x.k === "ph" || x.k === "cardio" || (x.k === "gpp" && /easy/i.test(x.s.title))) && x.m <= 60; };
+  // the days either side, so recovery gaps count across cycles
+  const line = {}, put = (p, x) => { (line[p] = line[p] || []).push(x); };
+  for (let p = -4; p < N + 4; p++) { if (p >= 0 && p < N && P0.indexOf(p) >= 0) continue; const sl = p >= 0 && p < N ? slots[p] : slotFor(fromNum(dnum(inst.start) + p)); if (!sl || !sl.s || sl.before || sl.after) continue; [sl].concat(extraSlots(sl)).forEach(z => { if (!z.s || z.s.kind === "rest" || (sl.date < today && !okS(z)) || (sl.date === today && isB(p))) return; put(p, { k: cKind(z.s, z.t) || "gpp", fixed: 1 }); }); }
+  const firstBack = q.days.length > 1 && (q.why === "sick" || q.why === "sore") ? Q.find(p => day(p) > q.days[q.days.length - 1]) : -1;
+  const still = a => a[1].fixed || cur[a[0]] === a[1].t, pairs = L => { let v = 0; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { if (still(L[i]) && still(L[j])) continue; const g = Math.abs(L[i][0] - L[j][0]); if (g > 0 && g < 5) v += cPen(L[i][1].k, L[j][1].k, g); } return v; };
+  const runs9 = on => { let run = 0, v = 0; for (let p = -4; p < N + 4; p++) { if (on[p]) { run++; if (run > 8) v += 12; else if (run > 6) v += 1.2; } else run = 0; } return v; };
+  let on0 = null;
+  const place1 = (x, p) => { let v = 0; const sh = shiftAt(inst, p), r = roomAt(inst, p), hard = /^(str1|str2|run|march)$/.test(x.k), home = cur[p] === x.t; if (!home) { if (r === 1 && x.m > 60) v += x.m > 100 ? 25 : 10; else if (r === 1 && x.k === "march") v += 3; if (r === 0) v += 1000; if (sh === "NIGHT") v += hard ? 3.5 : .5; const rt = shiftRate(R, inst, p); if (rt != null && x.v > 7) v += (1 - rt) * 1.5; } if (p === firstBack && hard) v += 4; return v; };
+  const evalP = m => { // m: position -> code
+    let v = 0, no = false; const L = [], out = []; for (const p of P0) { const x = info[m[p]]; if (!x.k) continue; if (!fit(x, p)) { if (!isB(p)) { v += 40; no = true; continue; } out.push(x.t); v += x.v; continue; } v += place1(x, p); L.push([p, x]); if (cur[p] !== x.t && miss.indexOf(x.t) < 0) v += 1.5; if (miss.indexOf(x.t) >= 0) v += .12 * Math.max(0, p - cur.indexOf(x.t)); }
+    // a session only ever pushes out one that matters less
+    const kept = L.filter(a => miss.indexOf(a[1].t) >= 0).map(a => a[1].w), top = kept.length ? Math.max.apply(null, kept) : 0; if (out.some(t => miss.indexOf(t) < 0 && info[t].w >= top - .9)) { v += 6; no = true; }
+    Object.keys(line).forEach(p => line[p].forEach(x => L.push([+p, x]))); v += pairs(L);
+    // two runs keep their order
+    for (let i = 0; i < L.length; i++) for (let j = 0; j < L.length; j++) { const a = L[i], b = L[j]; if (!a[1].fixed && !b[1].fixed && a[1].k === b[1].k && a[0] < b[0] && cur.indexOf(a[1].t) > cur.indexOf(b[1].t)) v += 6; }
+    const on = {}; L.forEach(a => { on[a[0]] = 1; }); if (on0 == null) { const o = {}; P0.forEach(p => { if (info[cur[p]].k) o[p] = 1; }); Object.keys(line).forEach(p => { o[p] = 1; }); on0 = runs9(o); } v += Math.max(0, runs9(on) - on0); return { v, out, no };
+  };
+  // every arrangement up to three swaps from today's, two on long rosters
+  const seen = {}, all = [], start = {}; P0.forEach(p => { start[p] = cur[p]; }); const sig = m => P0.map(p => !info[m[p]].k ? "r" : isB(p) && !fit(info[m[p]], p) ? "x" : m[p]).join(","); let edge = [start]; const vOf = {}, add = m => { const s = sig(m); if (seen[s]) return false; seen[s] = 1; const e = evalP(m); vOf[s] = e.v; all.push({ m, s, v: e.v, out: e.out, no: e.no }); return true; }; add(start);
+  const grow = list => { const nx = []; list.forEach(m => { for (let i = 0; i < P0.length; i++) for (let j = i + 1; j < P0.length; j++) { const a = P0[i], b = P0[j]; if (!info[m[a]].k && !info[m[b]].k) continue; const c = Object.assign({}, m); c[a] = m[b]; c[b] = m[a]; if (add(c)) nx.push(c); } }); return nx; };
+  for (let dpt = 0; dpt < (P0.length > 9 ? 2 : 3); dpt++) edge = grow(dpt < 2 ? edge : edge.map(m => [m, vOf[sig(m)]]).sort((a, b) => a[1] - b[1]).slice(0, 45).map(x => x[0])); for (let i = 0; i < (P0.length > 9 ? 2 : 4); i++) { all.sort((a, b) => a.v - b.v); if (!grow(all.slice(0, 12).map(x => x.m)).length) break; }
+  all.sort((a, b) => a.v - b.v); const good = all.filter(x => !x.no), base = start;
+  const mk = (c, dbl) => { const mv = [], sk = {}, out = [], perm = full.slice(), key = t => inst.iid + "_D" + (t + 1);
+    P0.forEach(p => { perm[p] = c.m[p]; }); P0.forEach(p => { const x = info[c.m[p]], from = cur.indexOf(x.t); if (isB(p) && (!x.k || c.out.indexOf(x.t) >= 0)) sk[key(x.t)] = day(p); if (!x.k) return; if (c.out.indexOf(x.t) >= 0) { if (dbl && dbl.t === x.t) mv.push({ k: key(x.t), t: x.t, y: x.k, from: day(from), to: day(dbl.at), two: 1 }); else out.push({ k: key(x.t), t: x.t, y: x.k }); } else if (from !== p) mv.push({ k: key(x.t), t: x.t, y: x.k, from: day(from), to: day(p) }); });
+    return { inst, perm, extra: dbl ? { at: dbl.at, t: dbl.t } : null, mv: mv.sort((a, b) => a.to < b.to ? -1 : 1), out, sk, v: dbl ? dbl.v : c.v, info, miss, days: q.days.slice(), rest: B.filter(p => { const x = info[c.m[p]]; return !x.k || c.out.indexOf(x.t) >= 0; }).map(day) }; };
+  const res = [], m0 = miss.slice().sort((a, b) => info[b].v - info[a].v)[0], tgt = c => Object.keys(c.m).find(p => c.m[p] === m0 && c.out.indexOf(m0) < 0), sg = {}, take = (tag, c, dbl) => { if (!c) return null; const s = c.s + (dbl ? "+" + dbl.t + "@" + dbl.at : ""); if (sg[s]) return null; sg[s] = 1; const p = mk(c, dbl); p.tag = tag; res.push(p); return p; };
+  const best = good[0], p1 = take("best", best);
+  // two sessions on one day off, when the best plan has to drop something
+  const PAIR = (a, b) => { const o = [a.k, b.k].sort().join("+"); return { "ph+swim": 0, "gpp+swim": .5, "run+swim": 1, "march+ph": 1.5, "ph+run": 1, "ph+str2": 1.5, "str2+swim": 1, "str1+swim": 1, "cardio+ph": .5, "march+swim": 1.5, "gpp+run": 3, "gpp+ph": 3, "diary+swim": 1.5, "cardio+swim": .5, "cardio+gpp": 1.5, "ph+str1": 3 }[o]; };
+  if (best && best.out.length && !taper) { let d = null; good.slice(0, 60).forEach(c => { if (c.out.length !== best.out.length) return; c.out.forEach(t => { const x = info[t]; Q.forEach(p => { const y = info[c.m[p]]; if (roomAt(inst, p) !== 2 || !y.k || isB(p) || !fit(x, p)) return; const w = PAIR(x, y); if (w == null || x.m + y.m > 150) return; let adj = 0; [-1, 1].forEach(o => { const z = P0.indexOf(p + o) >= 0 ? [info[c.m[p + o]]] : line[p + o] || []; z.forEach(u => { if (u && u.k) adj += cPen(x.k, u.k, 1) * .5; }); }); const v = c.v - x.v + 2 + w + adj; if (!d || v < d.v - 1e-6) d = { v, c, at: p, t }; }); }); }); if (d) take("two", d.c, d); }
+  // another day for the session you missed
+  if (best) { const t0 = tgt(best); let n = 0; for (const c of good) { const t = tgt(c); if (t == null || t === t0 || res.some(r => r.tag === "alt" && tgt(c) === r.tg)) continue; if (c.v > best.v + 9) break; const p = take("alt", c); if (p) { p.tg = t; if (++n >= 1) break; } } }
+  const id = all.find(x => x.s === sig(base)); if (id && fitGo(id)) take("go", id);
+  function fitGo(x) { return miss.every(t => x.out.indexOf(t) >= 0); }
+  if (res[0] && !res[0].mv.length && res[0].out.length) res[0].tag = "go";
+  return { res, info, miss, m0, inst, B, Q };
+}
+const theN = (inst, t, k) => /^str/.test(k) ? "Strength " + k.slice(3) : "the " + (one[k] || lowN(nameOf(inst, t))), ORD = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh"];
+function dropWhy(pl, o) {
+  const inst = pl.inst, k = o.y, left = Object.keys(pl.info).filter(t => pl.info[t].k === k && +t !== o.t && !pl.out.some(z => z.t === +t)).length, doneK = permOf(inst).some((t, p) => { const x = resolve(inst, p); return okS(x) && slT(x) === k; }); const nx = nextIn(pl, k, endN(inst));
+  const next = nx ? "the next one is " + fmt(nx.date) : "it matters least this cycle";
+  if (k === "gpp") return "it builds general work capacity, which your other sessions train too"; if (k === "cardio") return "it's easy work, so you lose the least"; if (k === "diary") return "it's a course drill, and the marches and strength days matter more";
+  if (k === "run") return left || doneK ? "you have another run this cycle" : next; if (k === "str1" || k === "str2") return "the other strength day covers you, and about one session a week holds strength (Spiering et al. 2021)"; return next;
+}
+function nextIn(pl, k, from, not) {
+  for (let n = from + 1; n < from + 40; n++) { const d = fromNum(n), sl = slotFor(d); if (!sl || sl.after) return null; if (!sl.s || sl.ov != null) continue; const p = [pl, pl.next].find(z => z && sl.inst && z.inst === sl.inst), tw = p && p.mv.find(m => m.two && m.to === d && m.y === k); if (tw) return { date: d };
+    if (p) { const t = p.perm[sl.d], key = p.inst.iid + "_D" + (t + 1); if (p.sk[key] === d || okS(sl) || key === not) continue; if (cKind(tday(CYC[p.inst.tpl], t), t) === k) return { date: d }; continue; }
+    if (sl.s.kind !== "rest" && slT(sl) === k && sl.key !== not) return { date: d }; }
+  return null;
+}
+function planWhy(pl, set, q) {
+  const L = [], inst = pl.inst, inf = pl.info, m = pl.mv.find(x => x.t === set.m0), dayP = iso => dnum(iso) - dnum(inst.start);
+  if (m) { const p = dayP(m.to), sh = shiftAt(inst, p), bit = []; let k = 1; while (p - k >= 0 && shiftAt(inst, p - k) === sh) k++; const pv = p > 0 ? pl.rest.concat(Object.values(pl.sk)).indexOf(m.to) < 0 && !inf[pl.perm[p - 1]] ? resolve(inst, p - 1).s.kind === "rest" : inf[pl.perm[p - 1]] && !inf[pl.perm[p - 1]].k || pl.rest.indexOf(fromNum(dnum(m.to) - 1)) >= 0 : false;
+    bit.push(sh === "OFF" ? "it's your " + (ORD[k] || k + "th") + " day off" : "there's time " + (sh === "DAY" ? "after" : "before") + " your " + SHW[sh] + " shift"); if (pv) bit.push("you rest the day before"); L.push(Cap(fmt(m.to)) + " suits " + theN(inst, m.t, m.y) + ": " + bit.join(", and ") + "."); }
+  pl.out.forEach(o => { if (o.t !== set.m0 || pl.mv.length) L.push(nameOf(inst, o.t) + (/s$/.test(nameOf(inst, o.t)) ? " drop out: " : " drops out: ") + dropWhy(pl, o) + "."); });
+  if (pl.tag === "two") { const x = pl.mv.find(z => z.two); if (x) L.push((pl.out.length ? "" : "Nothing drops. ") + fmt(x.to) + " takes two sessions, so leave a few hours between them. The SASR guide prefers one a day."); }
+  if (pl.tag === "go") { const x = inf[set.m0], nx = nextIn(pl, x.k, Math.max(dnum(todayISO()), dnum(pl.days[pl.days.length - 1])), inst.iid + "_D" + (set.m0 + 1));
+    L.push((pl.next && pl.next.mv.length ? pl.next.inst.iid + " shifts to fit." : "Nothing else moves.") + (nx ? " Your next " + (one[x.k] || lowN(nameOf(inst, set.m0))) + " is " + fmt(nx.date) + "." : "") + (x.k === "march" || x.k === "run" || x.k === "swim" ? " The ladder holds, so you pick up at the same step." : "")); }
+  return L;
+}
+function cantHelp(q) {
+  if (q.why === "sleep") return q.hrs === "5" ? "Rest. In a survey of 7,576 US Army special operations soldiers, those sleeping 5 hours reported about twice the injuries of those sleeping 8 (Grier et al. 2020)." : q.hrs === "6" ? "Rest or go easy. Sleeping 6 hours or less costs about 7.5% of performance on average, and less if you train soon after waking (Craven et al. 2022)." : q.hrs === "7" ? "You can train. If it feels off, take the easier session." : "";
+  if (q.why === "sick") return "Rest until any fever, body aches or chest symptoms have gone. The first session back is a lighter one where the days allow.";
+  if (q.why === "sore") return "The SF guide's rule: don't train with an injury, do an alternative session. If it's sharp, swollen or no better in a few days, see a physio.";
+  if (q.why === "venue") return "You're fit to train, so the app swaps in something else for that day where it can.";
+  return "";
+}
+function openCant(slot) {
+  if (readOnly || !slot || !slot.inst) return; const inst = slot.inst, past = slot.date < todayISO(), q = { why: "", hrs: "", area: "", n: 1, ban: {}, pick: 0 }, body = h("div", { class: "stack cant" }), chip = (l, on, f, c) => h("button", { type: "button", class: "tog" + (c || ""), "aria-pressed": String(on), style: "padding:0 13px", onclick: f }, l);
+  const ready = () => q.why && (q.why !== "sleep" || q.hrs) && (q.why !== "sore" || q.area), when = slot.date === todayISO() ? "today" : fmt(slot.date);
+  const paint = () => {
+    body.innerHTML = ""; body.append(h("p", null, h("b", { text: plain(slot.s.title) }), h("span", { class: "small", style: "display:block", text: fmt(slot.date) + ", D" + (slot.d + 1) + " of " + inst.iid })),
+      h("h3", { text: past ? "What stopped you?" : "What's stopping you?" }), h("div", { class: "chips" }, WHYS.map(w => chip(w[1], q.why === w[0], () => { q.why = w[0]; q.pick = 0; q.n = 1; paint(); }))));
+    if (q.why === "sleep") body.append(h("h3", { text: "How much did you sleep?" }), h("div", { class: "chips" }, [["5", "5 hours or less"], ["6", "About 6"], ["7", "7 or more"]].map(x => chip(x[1], q.hrs === x[0], () => { q.hrs = x[0]; q.pick = 0; paint(); }))));
+    if (q.why === "sore") body.append(h("h3", { text: "Where?" }), h("div", { class: "chips" }, AREAS.map(x => chip(x[1], q.area === x[0], () => { q.area = x[0]; q.pick = 0; paint(); }))));
+    if (q.why === "sick" || q.why === "sore") body.append(h("h3", { text: "How many days, counting " + when + "?" }), h("div", { class: "chips" }, [1, 2, 3, 4, 5, 6, 7].map(x => chip(String(x), q.n === x, () => { q.n = x; q.pick = 0; paint(); }))));
+    const hp = cantHelp(q); if (hp) body.append(h("p", { class: "small", text: hp })); if (!ready()) return;
+    const set = cantAll(slot, q); if (!set || !set.res.length) { body.append(h("p", { text: "There's nothing left in this cycle to move." })); return; }
+    if (q.pick >= set.res.length) q.pick = 0; body.append(h("h3", { text: "Pick a plan" }));
+    body.append(h("div", { class: "plans" }, set.res.map((pl, i) => planBox(pl, set, q, i, i === q.pick, paint))));
+    const bans = Object.keys(q.ban); if (bans.length) body.append(h("p", { class: "small" }, "Kept off: " + bans.map(b => { const [k, d] = b.split("|"); return (one[k] || k) + " on " + fmt(d); }).join(", ") + ". ", h("button", { type: "button", class: "lnk", onclick: () => { q.ban = {}; paint(); } }, "Clear")));
+    body.append(h("button", { type: "button", class: "btn pri", onclick: () => applyCant(slot, q, set.res[q.pick], set) }, "Use this plan"));
+  };
+  paint(); openSheet(past ? "Fit it in later" : "Can't do it " + (slot.date === todayISO() ? "today" : "that day"), body); const x = $("#sheet .shx"); if (x) x.textContent = "Cancel";
+}
+// several days off can run into the next cycle: that cycle takes its own best plan
+function cantAll(slot, q) {
+  const n0 = dnum(slot.date), days = Array.from({ length: q.n }, (_, i) => fromNum(n0 + i)), set = cantPlans(slot.inst, Object.assign({}, q, { days: days.filter(d => dnum(d) <= endN(slot.inst)) })); if (!set) return null;
+  if (q.why === "sleep" && q.hrs !== "5") { const e = cantPlans(slot.inst, Object.assign({}, q, { days: [slot.date], easy: true })), b = e && e.res.find(r => r.tag !== "two" && !r.rest.length); if (b) { b.tag = "easy"; if (q.hrs === "7") set.res.unshift(b); else set.res.splice(1, 0, b); } }
+  const late = days.filter(d => dnum(d) > endN(slot.inst)); if (late.length) { const hit = SCHED.at[dnum(late[0])]; if (hit) { const nx = cantPlans(hit[0], Object.assign({}, q, { days: late })); if (nx && nx.res.length) set.res.forEach(r => { r.next = nx.res[0]; r.nset = nx; }); } }
+  const go = set.res.findIndex(r => r.tag === "go"); if (go > 0 && go < set.res.length - 1) set.res.push(set.res.splice(go, 1)[0]); return set;
+}
+function planTitle(pl, set) {
+  const inst = pl.inst, m = pl.mv.find(x => x.t === set.m0), n = nameOf(inst, set.m0), x = pl.mv.find(z => z.two), sb = pl.mv.filter(z => pl.days.indexOf(z.to) >= 0 && z.t !== set.m0)[0];
+  if (pl.tag === "go") return pl.days.length > 1 || pl.next ? "Rest, then pick the plan back up" : "Let it go this cycle"; if (pl.tag === "two" && x) return (pl.out.length ? "Two" : "Drop nothing: two") + " sessions on " + fmt(x.to);
+  if (pl.tag === "easy" && sb) return "Do " + (nameOf(inst, sb.t) === "Swim" ? "the swim" : lowN(nameOf(inst, sb.t))) + " that day instead"; return m ? n + " to " + fmt(m.to) : n + " drops out";
+}
+function planBox(pl, set, q, i, on, paint) {
+  const rows = [], inst = pl.inst, one1 = (p, st) => { const by = {}; p.rest.forEach(d => { by[d] = [{ n: "Rest" }]; }); p.mv.forEach(m => { (by[m.to] = by[m.to] || []).push({ n: nameOf(p.inst, m.t), m }); if (m.two) { const pp = dnum(m.to) - dnum(p.inst.start); by[m.to] = [{ n: nameOf(p.inst, p.perm[pp]), m: by[m.to].length > 1 ? by[m.to][0].m : null }, { n: nameOf(p.inst, m.t), m }]; } });
+    // a run of rest days takes one line
+    const D = Object.keys(by).sort(), isR = d => by[d].length === 1 && by[d][0].n === "Rest"; for (let i = 0; i < D.length; i++) { let j = i; while (j + 1 < D.length && isR(D[i]) && isR(D[j + 1])) j++; if (j > i + 1) { rows.push(h("div", { class: "prow" }, h("span", { class: "pd" }, h("b", { text: fmt(D[i]) }), h("span", { class: "small", text: "to " + fmt(D[j]) })), h("span", { class: "pn", text: "Rest" }))); D.splice(i, j - i + 1); i--; } }
+    D.forEach(d => { const names = by[d].map(z => z.n).join(" + "), mm = by[d].map(z => z.m).filter(Boolean), sh = shiftAt(p.inst, dnum(d) - dnum(p.inst.start));
+      rows.push(h("div", { class: "prow" }, h("span", { class: "pd" }, h("b", { text: fmt(d) }), h("span", { class: "chip " + sh, text: SHN[sh] })), h("span", { class: "pn", text: names }), mm.length && on ? h("button", { type: "button", class: "lnk", "aria-label": "Keep " + names + " off " + fmt(d), onclick: ev => { ev.stopPropagation(); mm.forEach(m => { q.ban[m.y + "|" + d] = 1; }); q.pick = 0; paint(); } }, "Not that day") : null)); });
+    if (p.out.length) rows.push(h("div", { class: "prow out" }, h("span", { class: "pd" }, h("b", { text: "Drops out" })), h("span", { class: "pn", text: p.out.map(o => nameOf(p.inst, o.t)).join(", ") }))); };
+  one1(pl, set); if (pl.next) one1(pl.next, pl.nset); const why = planWhy(pl, set, q);
+  return h("div", { class: "plan" + (on ? " on" : "") }, h("button", { type: "button", class: "ph1", "aria-pressed": String(on), onclick: () => { q.pick = i; paint(); } }, h("span", { class: "dot" }), h("b", { text: planTitle(pl, set) }), i === 0 ? h("span", { class: "chip bf", text: "Best fit" }) : null), h("div", { class: "prows" }, rows), on && why.length ? h("ul", { class: "notes" }, why.map(w => h("li", { text: w }))) : null);
+}
+function applyCant(slot, q, pl, set) {
+  if (readOnly) return; const snap = { m: clone(S.moves || {}), x: clone(S.extra || {}), c: clone(S.cant || []), p: clone(S.poolShut || {}) }, list = (S.cant || []).slice(), subs = {};
+  [pl, pl.next].filter(Boolean).forEach((p, n) => { const inst = p.inst, was = { m: S.moves && S.moves[inst.iid] ? S.moves[inst.iid].slice() : null, x: clone(extrasOf(inst)) }, b = baseOf(inst); S.moves = Object.assign({}, S.moves); if (p.perm.every((v, i) => v === b[i])) delete S.moves[inst.iid]; else S.moves[inst.iid] = p.perm.slice();
+    if (p.extra) setExtras(inst, extrasOf(inst).concat([p.extra])); const nm1 = x => ({ k: x.k, t: nameOf(inst, x.t), y: x.y });
+    list.push({ id: "c" + Date.now() + n, iid: inst.iid, days: p.days, why: q.why, hrs: q.hrs, area: q.area, made: todayISO(), was, now: p.perm.slice(), nowx: clone(extrasOf(inst)), sk: p.sk, mv: p.mv.map(m => Object.assign(nm1(m), { from: m.from, to: m.to, two: !!m.two })), out: p.out.map(nm1), miss: p.miss.map(t => nameOf(inst, t)).join(", ") });
+    // a rest entry already logged against the session moves off it, so the session starts clean on its new day
+    p.miss.forEach(t => { const k = inst.iid + "_D" + (t + 1), x = LOGS[k]; if (x && x.sub && x.sub.type === SUB_REST) { subs[k] = x.sub; x.sub = null; x.updatedAt = Date.now(); queue("logs/" + k, x); } }); });
+  S.cant = list.slice(-60); Object.keys(q.ban).forEach(b => { const [k, d] = b.split("|"); if (k === "swim") S.poolShut = Object.assign({}, S.poolShut, { [d]: 1 }); });
+  LAD.sig = ""; queueSettings(); closeSheet(); FX.was = null; render(); window.scrollTo(0, 0); const m = pl.mv.find(x => x.t === set.m0);
+  toast(m ? nameOf(pl.inst, m.t) + " is now " + fmt(m.to) + "." : "Done. " + nameOf(pl.inst, set.m0) + " is off for this cycle.", "Undo", () => { S.moves = snap.m; S.extra = snap.x; S.cant = snap.c; S.poolShut = snap.p; Object.keys(subs).forEach(k => { if (LOGS[k]) { LOGS[k].sub = subs[k]; queue("logs/" + k, LOGS[k]); } }); LAD.sig = ""; queueSettings(); FX.was = null; render(); toast("Put back as it was."); });
+}
+// puts a day back, along with everything the plan moved, as long as nothing has changed since
+function undoCant(ev) {
+  if (readOnly) return; const inst = SCHED.by[ev.iid]; if (!inst) return; const same = JSON.stringify(permFull(inst)) === JSON.stringify(ev.now) && JSON.stringify(extrasOf(inst)) === JSON.stringify(ev.nowx || []);
+  if (same) { S.moves = Object.assign({}, S.moves); if (ev.was.m) S.moves[ev.iid] = ev.was.m.slice(); else delete S.moves[ev.iid]; setExtras(inst, ev.was.x || []); }
+  S.cant = (S.cant || []).filter(e => e.id !== ev.id); LAD.sig = ""; queueSettings(); FX.was = null; render(); toast(same ? "Put back as it was." : "Training day again. Sessions you've moved since stay where they are.");
+}
+const skipText = ev => { const m = ev.mv.slice().sort((x, y) => (ev.miss.indexOf(y.t) >= 0) - (ev.miss.indexOf(x.t) >= 0)), a = m.map(x => x.t + " moved to " + fmt(x.to) + (x.two ? " as a second session" : "")), b = ev.out.map(x => x.t); return whyT(ev.why) + ". " + (a.length ? a.join(", ") + ". " : "") + (b.length ? (a.length ? "Dropped this cycle: " + b.join(", ") + "." : b.join(", ") + " let go this cycle.") : ""); };
+const canCant = slot => !readOnly && slot && slot.inst && SCHED.by[slot.inst.iid] && slot.date && slot.s && slot.s.kind !== "rest" && slot.ov == null && !slot.gap && !slot.preview && !slot.extra && !okS(slot) && !awayOf(slot.date) && endN(slot.inst) >= dnum(todayISO());
+const cantBtn = slot => canCant(slot) ? h("button", { type: "button", class: "btn ghost cantb", onclick: () => openCant(slot) }, slot.date < todayISO() ? "Didn't do it? Fit it in later" : slot.date === todayISO() ? "Can't do it today" : "Can't do it that day") : null;
+const cameFrom = slot => { const e = (S.cant || []).filter(x => x.iid === slot.inst.iid).map(x => ({ x, m: x.mv.find(m => m.k === slot.key && m.to === slot.date) })).filter(z => z.m).pop(); return e ? h("p", { class: "small", text: "Moved from " + fmt(e.m.from) + (e.x.days.indexOf(e.m.from) >= 0 ? ": " + whyT(e.x.why).toLowerCase() + "." : ", to make room for " + e.x.miss + ".") }) : null; };
 /* ---------------- roster screen (Setup) ---------------- */
 const RULEO = [["r", "Rest"], ["s", "Short sessions"], ["sl", "Short, rest on the last one"], ["a", "Any length"], ["af", "Any length, rest on the first one"]], ROOMN = ["Rest", "Short", "Any"];
 const nowRoster = () => rosterOn(todayISO()), planned = () => (S.roster || []).find(r => r.from > todayISO()) || null, segNow = r => r ? r.seg : SEG10;
@@ -4302,7 +4486,7 @@ function toast(msg, act, fn) {
   const t = h("div", { class: "toast", id: "toast", role: "status" }, h("span", { text: msg }), act ? h("button", { type: "button", onclick: () => { t.remove(); fn(); } }, act) : null), up = () => { t.style.bottom = ($("nav.tabs").offsetHeight + (document.body.classList.contains("timing") ? $("#timer").offsetHeight : 0) + 10) + "px"; };
   document.body.append(t); up(); toastT = setTimeout(() => t.remove(), act ? 9000 : 4500);
 }
-const DRAG = { on: false }, VERSION = "31, 23 December 2026";
+const DRAG = { on: false }, VERSION = "32, 24 December 2026";
 (() => {
   const el = $("#strip"), HOLD = 260; let d = null, tm = 0, mouse = null, skip = 0;
   const short = sl => sl.s.kind === "rest" ? "Rest" : (t => t.length > 34 ? t.slice(0, 33).trim() + "…" : t)(plain(sl.s.title)), when = sl => sl.date ? fmt(sl.date) : "D" + (sl.d + 1);
@@ -4398,8 +4582,8 @@ function renderStrip() {
   const n = lenOf(inst), cols = n <= 10 ? Math.max(n, 5) : n <= 20 ? Math.ceil(n / 2) : Math.ceil(n / 3), cells = h("div", { class: "cells" + (n > 10 ? " rows" : ""), style: n === 10 ? null : "--n:" + cols });
   for (let p = 0; p < n; p++) {
     const sl = resolve(inst, p), f = famOf(sl.s), done = slotDone(sl), nx = extraSlots(sl).length;
-    const lab = (awayOf(sl.date) ? "Away. " : "") + (nx ? "Two sessions. " : "") + "D" + (p + 1) + " " + shiftAt(inst, p) + (sl.date ? ", " + fmt(sl.date) : "") + ": " + (f ? txt(h("i", { html: sl.s.title })) + (done ? ", done" : "") : "rest");
-    cells.append(h("button", { type: "button", class: "sc " + shiftAt(inst, p) + (sl.date && sl.date === today ? " now" : "") + (p === c.sel ? " sel" : "") + (nx ? " plus" : "") + (awayOf(sl.date) ? " away" : ""), "aria-label": lab, "aria-current": p === c.sel ? "true" : null,
+    const lab = (awayOf(sl.date) ? "Away. " : "") + (nx ? "Two sessions. " : "") + "D" + (p + 1) + " " + shiftAt(inst, p) + (sl.date ? ", " + fmt(sl.date) : "") + ": " + (f ? txt(h("i", { html: sl.s.title })) + (done ? ", done" : "") : sl.skip ? "couldn't train" : "rest");
+    cells.append(h("button", { type: "button", class: "sc " + shiftAt(inst, p) + (sl.date && sl.date === today ? " now" : "") + (p === c.sel ? " sel" : "") + (nx ? " plus" : "") + (sl.skip ? " out" : "") + (awayOf(sl.date) ? " away" : ""), "aria-label": lab, "aria-current": p === c.sel ? "true" : null,
       onclick: () => { ui.tab = "today"; ui.fromCycle = null; ui.cycle = null; ui.sel = sl.date && isISO(S.a1Start) ? { date: sl.date } : { iid: inst.iid, d: p }; render(); window.scrollTo(0, 0); } },
       h("span", { class: "c", text: "D" + (p + 1) }), h("span", { class: "dt", text: sl.date ? String(+sl.date.slice(8)) : "·" }),
       h("span", { class: "mk" + (f ? "" : " r") + (done ? " on" : "") + (sl.moved && sl.ov == null ? " mv" : ""), style: f ? "--kc:var(--k-" + f[0] + ")" : null, text: f ? f[1] : "R" })));
