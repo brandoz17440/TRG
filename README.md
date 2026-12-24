@@ -60,12 +60,25 @@ Every training day has a **Can't do it today** button (on the Day tab and in the
 - **What gives way**: a session only pushes out one that matters less. Test days and marches rank first, then runs, strength, swims, push-ups, circuits and easy cardio. Overdue sessions and untried test items rank higher.
 - **Undo** straight after, or **Put it back** on the day itself. The Coach keeps a list of the days you couldn't train.
 
+## First-time setup
+
+A new user sees five short steps on the Day tab before anything else. Nothing saves until **Start the program**, apart from away dates.
+
+1. **Your work pattern**: the same days each week, a rotating roster of 2 to 56 days, or no fixed work days.
+2. **When you start**, and which day of the roster that is. Any day works.
+3. **Training and rest days**: what fits on each shift, and any single day to keep free.
+4. **Dates and leave**: fitness test, course, age and away dates. All optional.
+5. **Your plan**: the first cycle laid out on their shifts, sessions per cycle, and what the dates mean.
+
+People with a backup can import it from step 1, or tap **Look around first**.
+
 ## Roster
 
 The program runs on a ten-day roster: 2 day, 2 afternoon, 2 night, 4 off. If yours changes, open **Setup**, **Roster**, **Change roster**.
 
-- Enter the shifts in order (5 day, 2 off, 4 afternoon, 3 off, say), the first day on the new roster, and which day of the roster that is. Any roster from 5 to 28 days works.
-- Cycles become as long as the roster. A shorter one leaves out the least important sessions. A longer one adds rest, or repeats key sessions if you choose that.
+- Enter the shifts in order (5 day, 2 off, 4 afternoon, 3 off, say), the first day on the new roster, and which day of the roster that is. Any roster from 2 to 56 days works.
+- Cycles become as long as the roster. Under 5 days, a few turns make one cycle. Over 28, the program keeps its ten-day cycles and lays each one over the shifts.
+- On a shorter cycle, the second run, GPP, push-ups and the swim take turns sitting out. A longer one adds rest, or repeats key sessions if you choose that.
 - For each shift, pick rest, short sessions or any length. You can change single days too, and see where every session lands before you save.
 - The fitness test and course dates hold. The app adds or drops cycles to reach them and tells you which.
 - Everything before the change stays as it was. A planned change can be edited or removed until it starts.
@@ -87,7 +100,7 @@ The program runs on a ten-day roster: 2 day, 2 afternoon, 2 night, 4 off. If you
 
 ## Sharing it
 
-Send the site address. Each person sets their own start date, course and fitness test dates, age, 1RMs, kit, bar and plates in Setup.
+Send the site address. The app walks each person through their work pattern, start day, rest days, dates and leave the first time they open it. 1RMs, kit, bar and plates are in Setup.
 
 ## Updating
 
