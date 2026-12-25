@@ -33,9 +33,22 @@ The full TRG selection program as a single-page web app: 10-day roster strip, ev
 
 ## Moving a session
 
-- Hold a session in the strip at the top for a moment, drag it to another day and let go. The two days swap, and logs stay with their session. **Undo** shows for a few seconds after.
-- It works within one 10-day cycle, on the Day and Plan tabs. Test week days stay put.
-- **Options**, then Move or add a session, does the same from a list and can put two sessions on one day.
+Hold a session in the strip at the top for about a third of a second, then drag it to another day in the cycle.
+
+- **Onto a rest day**: it moves straight away, and its old day turns into a rest day.
+- **Onto another session**: the app asks. **Swap them** trades the two days. **Do both** puts the two sessions on the one day and frees the other.
+- **From a day with two sessions**: pick which one you're moving, or move both.
+
+**Undo** shows for a few seconds after each move. Options, **Move or add a session** does the same without dragging, and lets you write an extra session of your own. Test week days stay put. Logs stay with their session.
+
+### Set the days yourself
+
+The last option under the Coach's suggestions, and under the plans in Can't do it today. Tap a session, then tap the day you want it on. You can swap, double up, move a session onto a rest day, or drop it for that cycle. The arrows take you to later cycles.
+
+- Nothing changes until you tap **Save changes**.
+- A session you drop doesn't count as missed, and its ladder holds at the same step. Pick it up again from **Dropped this cycle**, or tap **Put it back** on its day.
+- Sessions you've done stay where they are. A session you missed earlier in the cycle can move to a day still to come.
+- The app counts your training days in a row and says when you go past 8, the most the program runs.
 
 ## Coach
 

@@ -825,6 +825,22 @@ body.nu #strip{display:none}
 /* main buttons outside a session lost their colour in the Tactical look */
 html[data-look="tac"] .btn.pri{background:var(--olive);border-color:var(--olive);color:var(--olive-ink)}
 @media (max-width:350px){.robr select.in{font-size:15px}}
+/* your own days (v35) */
+.drp p{margin:0}.drp h3{margin:2px 0 -4px}.dopts{display:grid;gap:10px}
+.dopt{display:grid;gap:5px;width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--ink);font:inherit;font-size:15px;line-height:1.35;text-align:left;cursor:pointer}
+.dopt>b{font-size:17px}.dopt .small{margin-top:2px}.dl{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px}.dl>span:first-child{color:var(--muted)}
+.dnav{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center;text-align:center}.dnav div{display:grid}.dnav b{font-size:17px}.dnav .btn{padding:0;font-size:22px;min-height:44px}.dnav .btn:disabled{opacity:.3}
+.dhint{position:sticky;top:-16px;z-index:2;margin:0 -16px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);display:grid;gap:9px;font-size:15px;line-height:1.35}.dhint .row{gap:8px}.dhint.on{background:var(--surface2)}.dhint.on .btn,.drws .dch .btn{background:var(--surface)}.dch{scroll-margin-bottom:24px}
+.drws{display:grid;margin-top:-6px}
+.drw{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center;width:100%;min-height:58px;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left}
+.drw.t{cursor:pointer;margin:0 -8px;padding:7px 8px;width:calc(100% + 16px);box-shadow:inset 3px 0 0 var(--olive)}.drw.t:hover,.drw.tap{background:var(--surface2)}.drw.tap{border-bottom-color:transparent}
+.dns{display:grid;gap:6px;justify-items:start}.dn1{display:inline-flex;align-items:center;gap:9px;font-size:15px;line-height:1.25;min-height:28px;text-align:left}.dn1.off{color:var(--muted)}
+.dn1.b{min-height:44px;padding:5px 13px 5px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--ink);font:inherit;font-size:15px;line-height:1.25;cursor:pointer}.dn1.b.on{border-color:var(--olive);background:var(--olive);color:var(--olive-ink)}
+.dch{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 -8px;padding:0 8px 12px 106px;background:var(--surface2);border-bottom:1px solid var(--line);box-shadow:inset 3px 0 0 var(--olive)}.dch .btn{min-height:44px}
+.dout{display:grid;gap:12px}.ownd{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}.ownd p{margin:0}.drp .btn.pri:disabled{opacity:.45}
+html[data-look="tac"] .dopt,html[data-look="tac"] .dn1.b{border-radius:0}
+html[data-look="topo"] .dn1 .mk{border-color:var(--kc)}
+@media (max-width:350px){.drw{grid-template-columns:78px minmax(0,1fr)}.dch{padding-left:8px}.dl{grid-template-columns:82px minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -948,7 +964,7 @@ const txt = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
 
 /* ---------------- state ---------------- */
 const DEFPLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
-const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {}, away: [], bar: 20, plates: DEFPLATES, restAuto: true, lift: {}, dbMax: 40, pairs: true, auto: true, tests: {}, coach: {}, roster: [], cant: [], poolShut: {} };
+const DEF = { a1Start: "", courseDate: "", testDate: "", testPassed: false, rhrBase: "", tt1600: "", vestKg: "", oneRM: {}, oneRMsrc: {}, rename: {}, age: "", moves: {}, kit: {}, look: {}, extra: {}, away: [], bar: 20, plates: DEFPLATES, restAuto: true, lift: {}, dbMax: 40, pairs: true, auto: true, tests: {}, coach: {}, roster: [], cant: [], poolShut: {}, drop: {} };
 const DEFKIT = Object.assign({ skip: "Rope", back: "", emc: "A" }, P.defaultKit || {});
 function normS(x) {
   x = x || {};
@@ -964,6 +980,7 @@ function normS(x) {
   const cc = x.coach || {}; o.coach = { off: Object.assign({}, cc.off), lim: Object.assign({}, cc.lim), snooze: Object.assign({}, cc.snooze), open: Object.assign({}, cc.open), log: Array.isArray(cc.log) ? cc.log.slice() : [], init: !!cc.init };
   o.roster = Array.isArray(x.roster) ? x.roster.filter(okRoster).sort((a, b) => (b.base ? 1 : 0) - (a.base ? 1 : 0) || (a.from < b.from ? -1 : 1)) : [];
   o.cant = Array.isArray(x.cant) ? x.cant.filter(e => e && e.iid && e.sk && Array.isArray(e.mv) && Array.isArray(e.out) && Array.isArray(e.days)) : []; o.poolShut = Object.assign({}, x.poolShut || {});
+  o.drop = {}; Object.keys(x.drop || {}).forEach(k => { const L = Array.isArray(x.drop[k]) ? x.drop[k].filter(t => typeof t === "number") : []; if (L.length) o.drop[k] = L; });
   o.away = Array.isArray(x.away) ? x.away.filter(a => a && isISO(a.from) && isISO(a.to) && a.to >= a.from) : [];
   o.extra = {}; Object.keys(x.extra || {}).forEach(k => { if (Array.isArray(x.extra[k]) && x.extra[k].length) o.extra[k] = x.extra[k].filter(e => e && typeof e.at === "number" && (typeof e.t === "number" || e.id)); });
   return o;
@@ -1213,6 +1230,7 @@ function swapDays(inst, a, b) {
   const m = permFull(inst).slice(), x = m[a]; m[a] = m[b]; m[b] = x;
   S.moves = Object.assign({}, S.moves);
   if (m.every((v, i) => v === baseOf(inst)[i])) delete S.moves[inst.iid]; else S.moves[inst.iid] = m;
+  const X = extrasOf(inst), Y = X.filter(e => e.id || m[e.at] !== e.t); if (Y.length < X.length) setExtras(inst, Y);
   queueSettings();
 }
 // second sessions (user's call 27 Nov 2026): S.extra[iid] = [{ at: position, t: template day }] moves a session onto another day as an extra;
@@ -1223,7 +1241,7 @@ const CUSTOM_SESSION = { kind: "custom", title: "Extra session", src: "Your sess
 function mkSlot(inst, d, t, date, extra) { const tpl = CYC[inst.tpl]; return withEdits({ inst, d, t, date, s: tday(tpl, t), key: inst.iid + "_D" + (t + 1), ov: null, tpl, phase: tpl.phase, moved: t !== baseOf(inst)[d], extra: !!extra }); }
 function extraSlots(slot) {
   if (!slot || !slot.inst || slot.gap || slot.ov != null || slot.preview || !SCHED.by[slot.inst.iid]) return [];
-  return extrasOf(slot.inst).filter(e => e.at === slot.d).map(e => e.id
+  return extrasOf(slot.inst).filter(e => e.at === slot.d && (e.id || cutOf(slot.inst).indexOf(e.t) < 0)).map(e => e.id
     ? withEdits({ inst: slot.inst, d: slot.d, t: null, date: slot.date, s: CUSTOM_SESSION, key: "X_" + e.id, ov: null, tpl: slot.tpl, phase: slot.phase, moved: false, extra: true, custom: true, xid: e.id })
     : mkSlot(slot.inst, slot.d, e.t, slot.date, true));
 }
@@ -1305,7 +1323,8 @@ function resolve(inst, d) {
     }
   }
   if (inst.pat && ov == null && s.kind === "rest" && s.src === "Your rule") s = RESTX;
-  if (ov == null && date && S.cant && S.cant.length) { const z = skipOf(inst.iid + "_D" + (t + 1), date); if (z) return { inst, d, t, date, s: { kind: "rest", src: "Couldn't train: " + whyT(z.why).toLowerCase() }, key: inst.iid + "_P" + (d + 1) + "-out", ov: null, tpl, phase: tpl.phase, moved: false, skip: z, out: tday(tpl, t).kind === "rest" || extrasOf(inst).some(x => x.t === t) ? null : t }; }
+  if (ov == null && date && S.cant && S.cant.length) { const z = skipOf(inst.iid + "_D" + (t + 1), date); if (z) return { inst, d, t, date, s: { kind: "rest", src: "Couldn't train: " + whyT(z.why).toLowerCase() }, key: inst.iid + "_P" + (d + 1) + "-out", ov: null, tpl, phase: tpl.phase, moved: false, skip: z, out: tday(tpl, t).kind === "rest" || extrasOf(inst).some(x => x.t === t) || cutOf(inst).indexOf(t) >= 0 ? null : t }; }
+  if (ov == null && s.kind !== "rest" && cutOf(inst).indexOf(t) >= 0) return { inst, d, t, date, s: { kind: "rest", src: "You dropped " + nameOf(inst, t) + " from " + inst.iid }, key: inst.iid + "_P" + (d + 1) + "-cut", ov: null, tpl, phase: tpl.phase, moved: false, cut: t };
   if (ov == null) { const e = extrasOf(inst).find(x => x.t === t); if (e) return { inst, d, t, date, s: { kind: "rest", src: "Done on D" + (e.at + 1) + " as a second session" }, key: inst.iid + "_P" + (d + 1) + "-free", ov: null, tpl, phase: tpl.phase, moved: false, freed: e.at }; }
   return withEdits({ inst, d, t, date, s, key, ov, tpl, phase: tpl.phase, moved: t !== baseOf(inst)[d] });
 }
@@ -1331,7 +1350,7 @@ function currentSlot() {
 // t = template day; the taper overlay key follows the position the session sits on
 function isDoneT(inst, t) { const a = LOGS[inst.iid + "_D" + (t + 1)], b = LOGS[inst.iid + "_D" + (posOf(inst, t) + 1) + "-ov"]; return !!((a && a.done) || (b && b.done)); }
 const slotDone = sl => !!(sl && LOGS[sl.key] && LOGS[sl.key].done);
-function trainingDays(inst) { return permOf(inst).filter((t, p) => tday(CYC[inst.tpl], t).kind !== "rest" && !(inst.start && S.cant && S.cant.length && skipOf(inst.iid + "_D" + (t + 1), slotDate(inst, p)) && !extrasOf(inst).some(e => e.t === t))).sort((a, b) => a - b); }
+function trainingDays(inst) { return permOf(inst).filter((t, p) => tday(CYC[inst.tpl], t).kind !== "rest" && cutOf(inst).indexOf(t) < 0 && !(inst.start && S.cant && S.cant.length && skipOf(inst.iid + "_D" + (t + 1), slotDate(inst, p)) && !extrasOf(inst).some(e => e.t === t))).sort((a, b) => a - b); }
 function swapVisible(slot) { if (S.testPassed) return false; if (isISO(S.testDate) && slot.date) return dnum(slot.date) < dnum(S.testDate); return true; }
 function masDist(mode) { const m = parseTime(S.tt1600); if (!m) return null; return Math.round(1600 / (m * 60) * mode * 1.2); }
 
@@ -2896,7 +2915,7 @@ function dayBlock(slot) {
     el.append(h("div", { class: "banner test" }, lab + (planned.kind !== "rest" ? " Replaces: " : ""), planned.kind !== "rest" ? h("span", { html: planned.title }) : null));
   }
   }
-  if (s.kind === "rest") { hero.append(h("h1", { text: "Rest" }), when === "Rest day" || slot.skip ? "" : h("div", { class: "meta" }, h("span", { text: when }))); if (slot.skip) el.append(h("div", { class: "banner info stack" }, h("div", null, h("b", { text: "You couldn't train. " }), skipText(slot.skip)), readOnly ? null : h("button", { type: "button", class: "btn ghost sm", onclick: () => undoCant(slot.skip) }, "Put it back"), !readOnly && slot.skip.days.length === 1 && cantSame(slot.skip) && endN(slot.inst) >= dnum(todayISO()) ? h("button", { type: "button", class: "btn ghost sm", onclick: () => changeCant(slot) }, "Pick another plan") : null)); el.append(restBlock(slot)); addXs(); const mc = moveCard(slot); if (mc) el.append(mc); el.append(navRow(slot)); return el; }
+  if (s.kind === "rest") { hero.append(h("h1", { text: "Rest" }), when === "Rest day" || slot.skip || slot.cut != null ? "" : h("div", { class: "meta" }, h("span", { text: when }))); if (slot.cut != null) el.append(h("div", { class: "banner info stack" }, h("div", null, h("b", { text: "You dropped " + nameOf(slot.inst, slot.cut) + " from " + slot.inst.iid + ". " }), "It doesn't count as missed."), readOnly ? null : h("button", { type: "button", class: "btn ghost sm", onclick: () => uncut(slot) }, "Put it back"))); if (slot.skip) el.append(h("div", { class: "banner info stack" }, h("div", null, h("b", { text: "You couldn't train. " }), skipText(slot.skip)), readOnly ? null : h("button", { type: "button", class: "btn ghost sm", onclick: () => undoCant(slot.skip) }, "Put it back"), !readOnly && slot.skip.days.length === 1 && cantSame(slot.skip) && endN(slot.inst) >= dnum(todayISO()) ? h("button", { type: "button", class: "btn ghost sm", onclick: () => changeCant(slot) }, "Pick another plan") : null)); el.append(restBlock(slot)); addXs(); const mc = moveCard(slot); if (mc) el.append(mc); el.append(navRow(slot)); return el; }
   hero.append(h("h1", { html: s.title }));
   const meta = [s.src ? "<b>" + s.src + "</b>" : "", s.venue, s.dress, s.inten && s.inten !== "-" ? s.inten : "", X ? "" : when].filter(Boolean).map(x => "<span>" + x + "</span>").join("");
   hero.append(h("div", { class: "meta", html: meta }));
@@ -3173,11 +3192,11 @@ function moveCard(slot, bare) {
     ui.flash = txt(h("i", { html: other.s.title })) + " added as a second session on D" + (d + 1) + ". D" + (p + 1) + (other.date ? " (" + fmt(other.date) + ")" : "") + " is now a rest day.";
     render(); window.scrollTo(0, 0);
   });
-  const moved = isMoved(inst) || extrasOf(inst).length > 0 || (S.cant || []).some(e => e.iid === inst.iid);
+  const moved = isMoved(inst) || extrasOf(inst).length > 0 || cutOf(inst).length > 0 || (S.cant || []).some(e => e.iid === inst.iid);
   const inner = h("div", { class: (bare ? "" : "refbody ") + "stack" }, bare ? h("h3", { text: "Move or add a session" }) : null,
-      h("p", { class: "small", text: "Swap this day with any other day in " + inst.iid + ", rest days included (recalled to work, shifts changed). Test-week days stay put. Logs stay with each session. Quicker: hold a session in the strip at the top and drag it to another day." }), sel,
+      h("p", { class: "small", text: "Swap this day with any other day in " + inst.iid + ", rest days included (recalled to work, shifts changed). Test-week days stay put. Logs stay with each session. Quicker: hold a session in the strip at the top and drag it to another day, then choose to swap them or do both." }), sel,
       h("p", { class: "small", text: "Or do two sessions today: pull one in from another day of " + inst.iid + " (that day turns rest), or write your own extra session." }), add,
-      moved ? h("button", { class: "btn ghost", type: "button", onclick: () => { if (readOnly) return; S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; S.cant = (S.cant || []).filter(e => e.iid !== inst.iid); extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); ui.flash = "Every " + inst.iid + " session is back on its program day, one a day."; render(); window.scrollTo(0, 0); } }, "Put " + inst.iid + " back as planned") : null);
+      moved ? h("button", { class: "btn ghost", type: "button", onclick: () => { if (readOnly) return; S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; S.drop = Object.assign({}, S.drop); delete S.drop[inst.iid]; S.cant = (S.cant || []).filter(e => e.iid !== inst.iid); extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); ui.flash = "Every " + inst.iid + " session is back on its program day, one a day."; render(); window.scrollTo(0, 0); } }, "Put " + inst.iid + " back as planned") : null);
   return bare ? inner : h("details", { class: "ref mv" + (moved ? " on" : "") }, h("summary", { text: moved ? "Move a session (this cycle has changes)" : "Move a session" }), inner);
 }
 function restBlock(slot) {
@@ -3193,7 +3212,7 @@ function restBlock(slot) {
   const notes = h("textarea", { class: "in", placeholder: "Niggles, sleep after nights" }); notes.value = (doc && doc.notes) || "";
   notes.addEventListener("input", () => setVal(slot, "$notes", notes.value));
   return h("div", { class: "stack" },
-    h("div", { class: "meta", text: slot.freed != null ? slot.s.src + ". This day is free: swap something into it if you like." : (slot.s.src || "Your rule") + (slot.moved && slot.ov == null ? " · moved here from D" + (homeOf(slot) + 1) : slot.inst.pat ? "" : " · D6 and D7 rest every cycle") }),
+    slot.cut != null ? "" : h("div", { class: "meta", text: slot.freed != null ? slot.s.src + ". This day is free: swap something into it if you like." : (slot.s.src || "Your rule") + (slot.moved && slot.ov == null ? " · moved here from D" + (homeOf(slot) + 1) : slot.inst.pat || slot.cut != null || slot.skip ? "" : " · D6 and D7 rest every cycle") }),
     h("div", { class: "card stack" },
       h("p", { class: "small", text: "No training. Optional recovery work only (SASR): foam roller, trigger point, stretching, cold water, massage. Sleep after nights comes first. SF's day-7 option: 40 min stretching (cool-down holds 10-30 sec) and the lower back block." }),
       h("div", { class: "flds" }, f("r:sleep", "Sleep hrs", "decimal"), f("r:sore", "Soreness 1-10", "numeric"), f("r:bw", "Body kg", "decimal")),
@@ -3287,7 +3306,7 @@ function viewNew(v) {
 }
 function nuSave() {
   const d = nuSync(ui.nu), p = nuPlan(d), x = Object.assign({}, d, { fill: p.fill }); if (readOnly) return;
-  S.a1Start = d.from; S.testDate = isISO(d.test) ? d.test : ""; S.courseDate = isISO(d.course) && d.course > d.from ? d.course : ""; if (num(d.age) > 0) S.age = d.age; S.moves = {}; S.extra = {}; S.cant = [];
+  S.a1Start = d.from; S.testDate = isISO(d.test) ? d.test : ""; S.courseDate = isISO(d.course) && d.course > d.from ? d.course : ""; if (num(d.age) > 0) S.age = d.age; S.moves = {}; S.extra = {}; S.cant = []; S.drop = {};
   S.roster = isTen(x) ? [] : [Object.assign(rosterRec(x), { was: { moves: {}, extra: {} } })]; SCHED = buildSchedule(); queueSettings(); ui.nu = null; ui.sel = null; ui.cycle = null; render(); window.scrollTo(0, 0);
   toast("Your program starts " + (d.from === todayISO() ? "today" : fmt(d.from)) + ".");
 }
@@ -3405,7 +3424,7 @@ function viewCycle(v) {
     });
   }
   box.append(list);
-  if ((isMoved(inst) || extrasOf(inst).length || (S.cant || []).some(e => e.iid === inst.iid)) && !readOnly) box.append(h("button", { class: "btn ghost", type: "button", onclick: () => { S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; S.cant = (S.cant || []).filter(e => e.iid !== inst.iid); extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); render(); } }, "Put " + inst.iid + " back as planned"));
+  if ((isMoved(inst) || extrasOf(inst).length || cutOf(inst).length || (S.cant || []).some(e => e.iid === inst.iid)) && !readOnly) box.append(h("button", { class: "btn ghost", type: "button", onclick: () => { S.moves = Object.assign({}, S.moves); delete S.moves[inst.iid]; S.drop = Object.assign({}, S.drop); delete S.drop[inst.iid]; S.cant = (S.cant || []).filter(e => e.iid !== inst.iid); extrasOf(inst).forEach(e => { if (e.id) removeEdit("d_X_" + e.id); }); setExtras(inst, []); queueSettings(); render(); } }, "Put " + inst.iid + " back as planned"));
   if (tpl.dropped) box.append(h("p", { class: "small", html: "<b>Not run from the source this cycle:</b> " + tpl.dropped }));
   // review
   const R = REV[inst.iid] || { iid: inst.iid, v: {} };
@@ -3729,7 +3748,7 @@ function cycleReport(inst) {
   const today = todayISO(), miss = [], end = endN(inst); let due = 0, done = 0, away = 0;
   for (let p = 0; p < lenOf(inst); p++) { const sl = resolve(inst, p); if (!sl.date || sl.date > today || sl.ov != null) continue; [sl].concat(extraSlots(sl)).forEach(x => { if (!x.s || x.s.kind === "rest" || x.custom) return; const ok = okS(x); if (sl.date === today && !ok) return; if (awayOf(sl.date) && !ok) { away++; return; } due++; if (ok) done++; else miss.push(plain(x.s.title).split(":")[0]); }); }
   const inC = x => x.date >= inst.start && dnum(x.date) <= end, L = logsSorted(), I = L.filter(inC), lines = [];
-  if (miss.length) lines.push(["Missed", miss.join(", ")]); const ce = (S.cant || []).filter(e => e.iid === inst.iid), dr = ce.reduce((a, e) => a.concat(e.out.map(o => o.t)), []); if (ce.length) lines.push(["Changed", ce.map(e => fmt(e.days[0], { weekday: undefined }) + " " + whyT(e.why).toLowerCase()).join(", ") + (dr.length ? ". Dropped: " + dr.join(", ") : "")]); if (away) lines.push(["Away", away + " session" + (away > 1 ? "s" : "") + " left out"]);
+  if (miss.length) lines.push(["Missed", miss.join(", ")]); const ce = (S.cant || []).filter(e => e.iid === inst.iid), dr = ce.reduce((a, e) => a.concat(e.out.map(o => o.t)), []); if (ce.length) lines.push(["Changed", ce.map(e => fmt(e.days[0], { weekday: undefined }) + " " + whyT(e.why).toLowerCase()).join(", ") + (dr.length ? ". Dropped: " + dr.join(", ") : "")]); if (cutOf(inst).length) lines.push(["Dropped", cutOf(inst).map(t => nameOf(inst, t)).join(", ") + ", your call"]); if (away) lines.push(["Away", away + " session" + (away > 1 ? "s" : "") + " left out"]);
   const lf = LIFTS.map(n => { const a = I.map(x => logE1rm(x, n)).filter(Boolean), b = L.filter(x => x.date < inst.start).map(x => logE1rm(x, n)).filter(Boolean); if (!a.length || !b.length) return null; const u = Math.max.apply(null, a), w = Math.max.apply(null, b); return { n, u, d: u - w }; }).filter(x => x && x.d > .5).sort((a, b) => b.d - a.d).slice(0, 3);
   if (lf.length) lines.push(["Stronger", lf.map(x => nm(x.n) + " est. 1RM " + kgT(Math.round(x.u)) + " kg, up " + kgT(Math.round(x.d))).join("; ")]);
   const P = { push: 0, pull: 0 }; I.forEach(x => repSets(x).forEach(q => { if (x.kind === "ph" || x.kind === "str") P[q.f] += q.r; })); if (P.push || P.pull) lines.push(["Reps", P.push + " push-ups, " + P.pull + " pull-ups in logged sets"]);
@@ -3737,18 +3756,19 @@ function cycleReport(inst) {
   const rr = runRows().filter(r => inC(r.x) && r.pace); if (rr.length) lines.push(["Runs", rr.map(r => r.name + " at " + fmtMin(r.pace) + " /km").join("; ")]);
   return { due, done, lines };
 }
+const OWNT = "If the suggestions don't suit, move, double up or drop any session yourself.", cycNow = () => { const x = SCHED.at[dnum(todayISO())]; return x ? x[0] : null; };
 function viewCoach(v) {
   const box = h("div", { class: "stack fade" }), today = todayISO(); box.append(planHero("Coach", true)); v.append(box);
   if (!isISO(S.a1Start)) { box.append(emptyChart("Coach", "Set up your program on the Day tab. The coach reads your log from there.")); return; }
   const { R, live, later } = coachNow(), td = todayCard(R); if (td) box.append(td);
-  if (R.due < 8) { box.append(h("div", { class: "card stack" }, h("h2", { text: "Suggestions" }), h("p", { class: "small", text: "These start once 8 sessions have come due, so there's enough to go on. " + R.due + " so far." }))); }
+  if (R.due < 8) { box.append(h("div", { class: "card stack" }, h("h2", { text: "Suggestions" }), h("p", { class: "small", text: "These start once 8 sessions have come due, so there's enough to go on. " + R.due + " so far." }), ownDays("Until then, you can move, double up or drop any session yourself.", cycNow))); }
   else {
     const all = ui.coachAll || live.length <= 5 ? live : live.slice(0, 4);
     box.append(h("div", { class: "card stack" }, h("h2", { text: "Suggestions" }), h("p", { class: "small", text: "Worked out from your log each time you open this. Each one stays until it's sorted, or you put it off for a cycle." }),
       live.length ? h("div", { class: "fixs" }, all.map(x => { const o = S.coach.open[x.id], n = o ? dnum(today) - dnum(o.since) : 0; return h("div", { class: "fix", "data-id": x.id }, h("b", { text: x.t }), h("p", { text: x.w }), n > 0 ? h("p", { class: "small", text: "Raised " + n + " day" + (n > 1 ? "s" : "") + " ago." }) : null,
         readOnly ? null : h("div", { class: "row" }, x.b ? h("button", { type: "button", class: "btn ghost sm", onclick: x.f }, x.b) : null, h("button", { type: "button", class: "lnk", onclick: () => { const was = clone(S.coach); setCoach(c => { c.snooze[x.id] = dayN(today, 10); delete c.open[x.id]; }); render(); toast("Put off until " + fmt(dayN(today, 10)) + ".", "Undo", () => { S.coach = was; queueSettings(); render(); }); } }, "Not now"))); })) : h("p", { text: "Nothing to change. Keep going." }),
       live.length > all.length ? h("button", { type: "button", class: "btn ghost", onclick: () => { ui.coachAll = true; render(); } }, "Show " + (live.length - all.length) + " more") : null,
-      later ? h("button", { type: "button", class: "lnk", onclick: () => { setCoach(c => { c.snooze = {}; }); render(); } }, "Bring back " + later + " you put off") : null));
+      later ? h("button", { type: "button", class: "lnk", onclick: () => { setCoach(c => { c.snooze = {}; }); render(); } }, "Bring back " + later + " you put off") : null, ownDays(OWNT, cycNow)));
     const lg = S.coach.log.slice().reverse().slice(0, 8);
     if (lg.length) box.append(secList("What's changed", "Suggestions you acted on or sorted, and how they've gone since", lg.map(x => { let v0 = "Sorted", w = x.since === x.closed ? fmt(x.closed, { weekday: undefined }) + "." : "Raised " + fmt(x.since, { weekday: undefined }) + ", sorted " + fmt(x.closed, { weekday: undefined }) + "."; if (x.k) { const q = reviewStats(x.closed).T[x.k] || { done: 0, due: 0 }; v0 = q.due ? q.done + " of " + q.due : "Waiting"; w = "Since " + fmt(x.closed, { weekday: undefined }) + (q.due ? "" : ", none due yet") + ". Before that: " + x.was[0] + " of " + x.was[1] + "."; } else if (x.id === "ladder") v0 = "Set"; return [x.t, v0, w]; })));
     const cl = (S.cant || []).slice().reverse().slice(0, 6); if (cl.length) box.append(secList("Days you couldn't train", "What stopped you and where the session went", cl.map(e => { const m = e.mv.find(x => e.miss.indexOf(x.t) >= 0), lg = m && LOGS[m.k]; return [fmt(e.days[0], { weekday: undefined }) + ": " + e.miss, m ? lg && lg.done ? "Done" : m.to < today ? "Not done" : "Moved" : "Let go", whyT(e.why) + "." + (m ? " Now " + fmt(m.to) + "." : "") + (e.out.length && m ? " Dropped: " + e.out.map(o => o.t).join(", ") + "." : "")]; })));
@@ -3906,8 +3926,8 @@ function cantPlans(inst, q) {
   for (let p = 0; p < N; p++) { const sl = slots[p]; if (sl.ov != null || okS(sl) || sl.skip || busy(p)) continue; if (isB(p)) { if (sl.s.kind !== "rest" || (q.why === "sore" || q.why === "venue") && roomAt(inst, p) > 0) B.push(p); continue; } if (sl.date < today || awayOf(sl.date)) continue; if (sl.s.kind !== "rest" || roomAt(inst, p) > 0 || restable(p)) Q.push(p); }
   const miss = B.filter(p => slots[p].s.kind !== "rest").map(p => cur[p]); if (!miss.length) return null;
   const P0 = B.concat(Q), info = {}, runsDone = slots.filter(sl => okS(sl) && slT(sl) === "run").length, lastDrop = (S.cant || []).filter(e => e.iid !== inst.iid).slice(-1)[0], after = k => { for (let n = endN(inst) + 1; n < endN(inst) + 40; n++) { const sl = slotFor(fromNum(n)); if (!sl || sl.after) return null; if (sl.s && sl.s.kind !== "rest" && sl.ov == null && slT(sl) === k) return n; } return null; };
-  const untried = !S.testPassed && testRows().some(r => r.st === "none" && (TRY[r.id] || []).indexOf("swim") >= 0), runsLeft = P0.filter(p => cKind(tday(tpl, cur[p]), cur[p]) === "run").length;
-  P0.forEach(p => { const t = cur[p], s = tday(tpl, t), k = cKind(s, t); if (!k) { info[t] = { t, k: "" }; return; }
+  const untried = !S.testPassed && testRows().some(r => r.st === "none" && (TRY[r.id] || []).indexOf("swim") >= 0), runsLeft = P0.filter(p => cutOf(inst).indexOf(cur[p]) < 0 && cKind(tday(tpl, cur[p]), cur[p]) === "run").length;
+  P0.forEach(p => { const t = cur[p], s = tday(tpl, t), k = cutOf(inst).indexOf(t) >= 0 ? "" : cKind(s, t); if (!k) { info[t] = { t, k: "" }; return; }
     let v = WORTH[k] != null ? WORTH[k] : 4; const n = need(k), e = R.T[k], nx = after(k); if (k === "run" && (runsDone || runsLeft > 1)) v = 6.5; if (n != null) v += Math.min(2, n) * 2;
     if (nx != null && e && e.last) { const g = nx - dnum(e.last), lim = limOf(k); if (g > lim) v += Math.min(4, (g - lim) * .4); } if (lastDrop && (lastDrop.out || []).some(o => o.y === k)) v += 2; if (k === "swim" && untried) v += 1.5; const w0 = (k === "run" && (runsDone || runsLeft > 1) ? 6.5 : WORTH[k] != null ? WORTH[k] : 4) + Math.min(1, n || 0); if (taper) v *= .4; else if (miss.indexOf(t) >= 0 && v > 5) v += 6; // you asked to keep it, so losing it costs more
     info[t] = { t, s, k, w: w0, v, m: sMins(s), wet: wet(s) }; });
@@ -3962,7 +3982,7 @@ function dropWhy(pl, o) {
 }
 function nextIn(pl, k, from, not) {
   for (let n = from + 1; n < from + 40; n++) { const d = fromNum(n), sl = slotFor(d); if (!sl || sl.after) return null; if (!sl.s || sl.ov != null) continue; const p = [pl, pl.next].find(z => z && sl.inst && z.inst === sl.inst), tw = p && p.mv.find(m => m.two && m.to === d && m.y === k); if (tw) return { date: d };
-    if (p) { const t = p.perm[sl.d], key = p.inst.iid + "_D" + (t + 1); if (p.sk[key] === d || okS(sl) || key === not) continue; if (cKind(tday(CYC[p.inst.tpl], t), t) === k) return { date: d }; continue; }
+    if (p) { const t = p.perm[sl.d], key = p.inst.iid + "_D" + (t + 1); if (p.sk[key] === d || okS(sl) || key === not || cutOf(p.inst).indexOf(t) >= 0) continue; if (cKind(tday(CYC[p.inst.tpl], t), t) === k) return { date: d }; continue; }
     if (sl.s.kind !== "rest" && slT(sl) === k && sl.key !== not) return { date: d }; }
   return null;
 }
@@ -3997,11 +4017,11 @@ function openCant(slot, o) {
     if (q.why === "sore") body.append(h("h3", { text: "Where?" }), h("div", { class: "chips" }, AREAS.map(x => chip(x[1], q.area === x[0], () => { q.area = x[0]; q.pick = 0; paint(); }))));
     if (q.why === "sick" || q.why === "sore") body.append(h("h3", { text: "How many days, counting " + when + "?" }), h("div", { class: "chips" }, [1, 2, 3, 4, 5, 6, 7].map(x => chip(String(x), q.n === x, () => { q.n = x; q.pick = 0; paint(); }))));
     const hp = cantHelp(q); if (hp) body.append(h("p", { class: "small", text: hp })); if (!ready()) return;
-    const set = cantAll(slot, q); if (!set || !set.res.length) { body.append(h("p", { text: "There's nothing left in this cycle to move." })); return; }
+    const set = cantAll(slot, q); if (!set || !set.res.length) { body.append(h("p", { text: "There's nothing left in this cycle to move." }), ownDays("You can still change it by hand.", slot.inst, o ? null : { x: slot.t, p: slot.d })); return; }
     if (q.pick >= set.res.length) q.pick = 0; body.append(h("h3", { text: "Pick a plan" }));
     body.append(h("div", { class: "plans" }, set.res.map((pl, i) => planBox(pl, set, q, i, i === q.pick, paint))));
     const bans = Object.keys(q.ban); if (bans.length) body.append(h("p", { class: "small" }, "Kept off: " + bans.map(b => { const [k, d] = b.split("|"); return k === "rest" ? fmt(d) + " (rest day)" : (one[k] || k) + " on " + fmt(d); }).join(", ") + ". ", h("button", { type: "button", class: "lnk", onclick: () => { q.ban = {}; paint(); } }, "Clear")));
-    body.append(h("button", { type: "button", class: "btn pri", onclick: () => { used = true; applyCant(slot, q, set.res[q.pick], set, o && o.back); } }, "Use this plan"));
+    body.append(h("button", { type: "button", class: "btn pri", onclick: () => { used = true; applyCant(slot, q, set.res[q.pick], set, o && o.back); } }, "Use this plan"), ownDays("None of these suit?", slot.inst, o ? null : { x: slot.t, p: slot.d }));
   };
   let used = false; paint(); openSheet(o ? "Pick another plan" : past ? "Fit it in later" : "Can't do it " + (slot.date === todayISO() ? "today" : "that day"), body, () => { if (o && !used) o.undo(); }); const x = $("#sheet .shx"); if (x) x.textContent = "Cancel";
 }
@@ -4059,6 +4079,99 @@ const skipText = ev => { const m = ev.mv.slice().sort((x, y) => (ev.miss.indexOf
 const canCant = slot => !readOnly && slot && slot.inst && SCHED.by[slot.inst.iid] && slot.date && slot.s && slot.s.kind !== "rest" && slot.ov == null && !slot.gap && !slot.preview && !slot.extra && !okS(slot) && !awayOf(slot.date) && endN(slot.inst) >= dnum(todayISO());
 const cantBtn = slot => canCant(slot) ? h("button", { type: "button", class: "btn ghost cantb", onclick: () => openCant(slot) }, slot.date < todayISO() ? "Didn't do it? Fit it in later" : slot.date === todayISO() ? "Can't do it today" : "Can't do it that day") : null;
 const cameFrom = slot => { const e = (S.cant || []).filter(x => x.iid === slot.inst.iid).map(x => ({ x, m: x.mv.find(m => m.k === slot.key && m.to === slot.date) })).filter(z => z.m).pop(); return e ? h("p", { class: "small", text: "Moved from " + fmt(e.m.from) + (e.x.days.indexOf(e.m.from) >= 0 ? ": " + whyT(e.x.why).toLowerCase() + "." : ", to make room for " + e.x.miss + ".") }) : null; };
+/* ---------------- your own days (user's call 25 Dec 2026): swap, double up, move or drop any session by hand ---------------- */
+// S.drop[iid] = [template day]: sessions you've taken out of a cycle yourself. Their day reads as rest and the ladders hold.
+const cutOf = inst => (S.drop && inst && Array.isArray(S.drop[inst.iid])) ? S.drop[inst.iid] : [], sKey = (inst, t) => inst.iid + "_D" + (t + 1);
+// a cycle as one list of sessions per day. A number is a template day, "x..." is an extra session of your own. out = dropped, lock = test week
+function arrOf(inst) {
+  const X = extrasOf(inst), out = [], lock = [], D = permOf(inst).map((t, p) => { const sl = resolve(inst, p), L = []; if (sl.ov != null) { lock[p] = 1; return L; }
+    if (tday(CYC[inst.tpl], t).kind !== "rest" && !X.some(e => e.t === t)) { if (sl.skip || cutOf(inst).indexOf(t) >= 0) out.push(t); else L.push(t); }
+    X.forEach(e => { if (e.at === p && (e.id || cutOf(inst).indexOf(e.t) < 0)) L.push(e.id ? "x" + e.id : e.t); }); return L; });
+  return { D, out, lock };
+}
+const arrCopy = A => ({ D: A.D.map(d => d.slice()), out: A.out.slice(), lock: A.lock }), arrSig = A => JSON.stringify([A.D, A.out.slice().sort()]);
+// moves items from one day to another. from -1 = the dropped list. swap: what was there goes back the other way. both: they share the day
+function arrMove(A, from, items, to, how) {
+  const B = arrCopy(A), there = B.D[to]; if (from < 0) B.out = B.out.filter(t => items.indexOf(t) < 0); else B.D[from] = B.D[from].filter(x => items.indexOf(x) < 0);
+  if (how === "both") { B.D[to] = there.concat(items); return B; }
+  B.D[to] = items.slice(); if (from >= 0) B.D[from] = B.D[from].concat(there); else there.forEach(x => { if (typeof x === "number") B.out.push(x); else B.D[to].push(x); }); return B;
+}
+function arrPut(inst, A) {
+  const N = lenOf(inst), cur = permOf(inst), base = baseOf(inst), was = arrOf(inst), X = extrasOf(inst).filter(e => A.lock[e.at]), main = {}, pool = [], open = [];
+  for (let p = 0; p < N; p++) { if (A.lock[p]) continue; const m = A.D[p].find(x => typeof x === "number"); if (m != null) main[p] = m; else open.push(p); A.D[p].forEach(x => { if (x !== m) X.push(typeof x === "number" ? { at: p, t: x } : { at: p, id: x.slice(1) }); }); }
+  const used = Object.keys(main).map(p => main[p]); for (let p = 0; p < N; p++) if (!A.lock[p] && used.indexOf(cur[p]) < 0) pool.push(cur[p]);
+  // empty days take the codes left over: rest days, dropped sessions and ones done as a second session. Days you didn't touch keep theirs
+  const give = (p, t) => { main[p] = t; pool.splice(pool.indexOf(t), 1); open.splice(open.indexOf(p), 1); };
+  [p => String(A.D[p]) === String(was.D[p]) ? cur[p] : null, p => base[p], p => cur[p]].forEach(f => open.slice().forEach(p => { const t = f(p); if (t != null && pool.indexOf(t) >= 0) give(p, t); })); open.slice().forEach(p => give(p, pool[0]));
+  const full = permFull(inst).map((t, p) => p < N && main[p] != null ? main[p] : t); S.moves = Object.assign({}, S.moves); if (full.every((v, i) => v === base[i])) delete S.moves[inst.iid]; else S.moves[inst.iid] = full;
+  setExtras(inst, X);
+  // a day you put a session back on is a training day again, whatever was marked against it
+  for (let p = 0; p < N; p++) { if (A.lock[p] || A.D[p].indexOf(main[p]) < 0) continue; const k = sKey(inst, main[p]), d = slotDate(inst, p); if (skipOf(k, d)) S.cant = S.cant.map(e => { if (!e.sk || e.sk[k] !== d) return e; const sk = Object.assign({}, e.sk); delete sk[k]; return Object.assign({}, e, { sk }); }); }
+  const cut = A.out.filter(t => { const p = Object.keys(main).find(q => main[q] === t); return p != null && (cutOf(inst).indexOf(t) >= 0 || !skipOf(sKey(inst, t), slotDate(inst, +p))); }); S.drop = Object.assign({}, S.drop); if (cut.length) S.drop[inst.iid] = cut; else delete S.drop[inst.iid];
+}
+// list = [[cycle, its new days]]
+function arrApply(list, msg) {
+  if (readOnly) return; const snap = { m: clone(S.moves || {}), x: clone(S.extra || {}), d: clone(S.drop || {}), c: clone(S.cant || []) }, subs = {}, today = todayISO();
+  list.forEach(([inst, A]) => { const was = arrOf(inst); A.D.forEach((L, p) => { if (slotDate(inst, p) >= today) L.forEach(t => { if (typeof t !== "number") return; const q = was.D.findIndex(d => d.indexOf(t) >= 0), k = sKey(inst, t), x = LOGS[k];
+    // a rest entry logged against a session you missed doesn't follow it to its new day
+    if (q >= 0 && slotDate(inst, q) < today && x && x.sub && x.sub.type === SUB_REST) { subs[k] = x.sub; x.sub = null; x.updatedAt = Date.now(); queue("logs/" + k, x); } }); }); arrPut(inst, A); });
+  const go = () => { LAD.sig = ""; queueSettings(); FX.was = null; render(); }; go();
+  toast(msg, "Undo", () => { S.moves = snap.m; S.extra = snap.x; S.drop = snap.d; S.cant = snap.c; Object.keys(subs).forEach(k => { if (LOGS[k]) { LOGS[k].sub = subs[k]; queue("logs/" + k, LOGS[k]); } }); go(); toast("Put back as it was."); });
+}
+const arrSlot = (inst, x, p) => typeof x === "number" ? mkSlot(inst, p, x, slotDate(inst, p), true) : extraSlots(resolve(inst, p)).find(z => z.xid === x.slice(1)) || { s: CUSTOM_SESSION, key: "X_" + x.slice(1) };
+const arrWhere = (inst, x) => Math.max(0, arrOf(inst).D.findIndex(d => d.indexOf(x) >= 0)), arrTitle = (inst, x) => plain(arrSlot(inst, x, arrWhere(inst, x)).s.title), arrName = (inst, x) => typeof x === "number" ? nameOf(inst, x) : arrTitle(inst, x);
+const dayT = (inst, p) => inst.start ? fmt(slotDate(inst, p)) : "D" + (p + 1), poolOff = (inst, L, p) => { const d = slotDate(inst, p); return (NOPE(d) || (S.poolShut || {})[d]) && L.some(x => wet(arrSlot(inst, x, arrWhere(inst, x)).s)) ? "The pool is shut on " + fmt(d) + "." : ""; };
+/* dropping a session onto another session: swap them, or do both that day */
+function dropOn(inst, from, to, after) {
+  const A = arrOf(inst), a = A.D[from], b = A.D[to], nm1 = L => andL(L.map(x => arrName(inst, x))), T = p => dayT(inst, p); if (!a.length) return;
+  const run = (items, how) => { const B = arrMove(A, from, items, to, how), left = B.D[from]; closeSheet(); if (after) after(); arrApply([[inst, B]], how === "both" ? T(to) + " now has " + nm1(B.D[to]) + "." + (left.length ? "" : " " + T(from) + " is a rest day.") : andL(items.map(x => arrTitle(inst, x))) + (items.length > 1 ? " are" : " is") + " now " + T(to) + ". " + (b.length ? nm1(b) : "Rest") + " moved to " + T(from) + "."); };
+  if (a.length === 1 && !b.length) { run(a, "swap"); return; }
+  let pick = a.slice(); const body = h("div", { class: "stack drp" });
+  const card = (t, items, how, note) => { const B = arrMove(A, from, items, to, how), row = p => h("span", { class: "dl" }, h("span", { text: T(p) }), h("span", { text: B.D[p].length ? B.D[p].map(x => arrName(inst, x)).join(" + ") : "Rest" })); return h("button", { type: "button", class: "dopt", "data-how": how, onclick: () => run(items, how) }, h("b", { text: t }), [from, to].sort((x, y) => x - y).map(row), note ? h("span", { class: "small", text: note }) : null); };
+  const paint = () => { body.innerHTML = ""; if (a.length > 1) body.append(h("h3", { text: "Which one are you moving?" }), h("div", { class: "chips" }, a.map(x => [[x], arrName(inst, x)]).concat([[a.slice(), a.length > 2 ? "All of them" : "Both"]]).map(([L, t]) => h("button", { type: "button", class: "tog", style: "padding:0 13px", "aria-pressed": String(String(L) === String(pick)), onclick: () => { pick = L; paint(); } }, t))));
+    const n = b.length + pick.length, off = poolOff(inst, pick, to); body.append(h("div", { class: "dopts" }, card(b.length ? "Swap them" : "Move " + (pick.length > 1 ? "them" : "it") + " there", pick, "swap", off), b.length ? card((n === 2 ? "Do both on " : "Do all " + (ORD_N[n] || n) + " on ") + T(to), pick, "both", (off ? off + " " : "") + "Leave a few hours between them.") : null)); };
+  paint(); openSheet((a.length > 1 ? T(from) : arrName(inst, a[0])) + " to " + T(to), body); const x = $("#sheet .shx"); if (x) x.textContent = "Cancel";
+}
+const ORD_N = ["", "one", "two", "three", "four", "five", "six"];
+/* set the days yourself: the last option in Coach, and under the plans in Can't do it today */
+function openDays(inst0, o, dr0) {
+  if (readOnly || !isISO(S.a1Start)) return; const today = todayISO(), n0 = dnum(today), seq = SCHED.seq.filter(x => x.start && endN(x) >= n0); if (!seq.length) return;
+  let ix = Math.max(0, seq.findIndex(x => inst0 && x.iid === inst0.iid)), pick = o || null, tap = -1, saved = false; const dr = dr0 || {}, body = h("div", { class: "stack drp" }), I = () => seq[ix], A = () => dr[I().iid] || (dr[I().iid] = arrOf(I()));
+  const okX = (inst, x) => { const p = arrWhere(inst, x), q = arrSlot(inst, x, p); return okS(q); }, changed = () => seq.filter(x => dr[x.iid] && arrSig(dr[x.iid]) !== arrSig(arrOf(x)));
+  const trains = n => { const hit = SCHED.at[n]; if (!hit) return false; const [i, p] = hit, a = dr[i.iid], sl = resolve(i, p); if (n >= n0) return a && !a.lock[p] ? a.D[p].length > 0 : sl.s.kind !== "rest" || extraSlots(sl).length > 0; return [sl].concat(extraSlots(sl)).some(z => { const l = LOGS[z.key]; return (z.s.kind !== "rest" && okS(z)) || (l && l.sub && l.sub.type !== SUB_REST); }); };
+  const put = (to, how) => { dr[I().iid] = arrMove(A(), pick.p, [pick.x], to, how); pick = null; tap = -1; paint(); };
+  const mark = (inst, x) => { const f = famOf(arrSlot(inst, x, arrWhere(inst, x)).s) || ["gpp", "+"]; return h("span", { class: "mk", style: "--kc:var(--k-" + f[0] + ")", "aria-hidden": "true", text: f[1] }); };
+  const go = n => { ix += n; pick = null; tap = -1; paint(); const s = $("#sheet .sheet"); if (s) s.scrollTop = 0; };
+  function paint() {
+    const inst = I(), B = A(), N = lenOf(inst), fk = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : ""; body.innerHTML = "";
+    body.append(h("div", { class: "dnav" }, h("button", { type: "button", class: "btn sm", "data-k": "prev", "aria-label": "Earlier cycle", disabled: ix === 0, onclick: () => go(-1) }, "‹"), h("div", null, h("b", { text: "Cycle " + inst.iid }), h("span", { class: "small", text: fmt(inst.start, { weekday: undefined }) + " to " + fmt(fromNum(endN(inst)), { weekday: undefined }) })), h("button", { type: "button", class: "btn sm", "data-k": "next", "aria-label": "Next cycle", disabled: ix === seq.length - 1, onclick: () => go(1) }, "›")));
+    body.append(h("div", { class: "dhint" + (pick ? " on" : ""), role: "status" }, pick ? [h("span", null, h("b", { text: arrName(inst, pick.x) }), " picked. Tap the day you want it on."), h("div", { class: "row" }, typeof pick.x === "number" && pick.p >= 0 ? h("button", { type: "button", class: "btn sm", "data-k": "drop", onclick: () => { const C = arrCopy(B); C.D[pick.p] = C.D[pick.p].filter(x => x !== pick.x); C.out.push(pick.x); dr[inst.iid] = C; pick = null; tap = -1; paint(); } }, "Drop it this cycle") : null, h("button", { type: "button", class: "btn sm", "data-k": "never", onclick: () => { pick = null; tap = -1; paint(); } }, "Never mind"))] : h("span", { text: "Tap a session, then tap the day you want it on." })));
+    const rows = h("div", { class: "drws" });
+    for (let p = 0; p < N; p++) { const iso = slotDate(inst, p), past = iso < today, L = B.D[p], sh = shiftAt(inst, p), dn = L.filter(x => okX(inst, x)), can = L.filter(x => dn.indexOf(x) < 0); if (past && !can.length) continue;
+      const target = pick && !past && !B.lock[p] && pick.p !== p, held = pick && pick.p === p;
+      const nms = B.lock[p] ? [h("span", { class: "dn1 off", text: (z => z.s.kind === "rest" ? "Rest" : plain(z.s.title))(resolve(inst, p)) + " (test week)" })] : L.length ? L.map(x => { const ok = dn.indexOf(x) >= 0, inner = [mark(inst, x), h("span", { text: arrTitle(inst, x) + (ok ? " (done)" : "") })]; return ok || pick && !(held && pick.x === x) ? h("span", { class: "dn1" + (ok ? " off" : "") }, inner) : h("button", { type: "button", class: "dn1 b" + (held && pick.x === x ? " on" : ""), "data-k": "s" + x, "aria-pressed": String(!!(held && pick.x === x)), onclick: () => { pick = held && pick.x === x ? null : { x, p }; tap = -1; paint(); } }, inner); }) : [h("span", { class: "dn1 off", text: "Rest" })];
+      const cells = [h("span", { class: "pd" }, h("b", { text: fmt(iso) }), h("span", { class: "chip " + sh, text: past ? "Missed" : awayOf(iso) ? "Away" : SHN[sh] })), h("span", { class: "dns" }, nms)];
+      rows.append(target ? h("button", { type: "button", class: "drw t" + (tap === p ? " tap" : ""), "data-k": "d" + p, "aria-label": "Put " + arrName(inst, pick.x) + " on " + fmt(iso) + ", now " + (L.length ? andL(L.map(x => arrName(inst, x))) : "rest"), onclick: () => { if (!L.length) { put(p, "swap"); return; } tap = tap === p ? -1 : p; paint(); } }, cells) : h("div", { class: "drw" + (held ? " held" : "") }, cells));
+      if (target && tap === p) { const off = poolOff(inst, [pick.x], p); rows.append(h("div", { class: "dch" }, dn.length ? null : h("button", { type: "button", class: "btn sm", "data-k": "swap", onclick: () => put(p, "swap") }, pick.p < 0 ? "Replace it" : L.length > 1 ? "Swap with both" : "Swap them"), h("button", { type: "button", class: "btn sm", "data-k": "both", onclick: () => put(p, "both") }, L.length > 1 ? "Add it" : "Do both"), off ? h("span", { class: "small", text: off }) : null)); } }
+    body.append(rows);
+    if (B.out.length) body.append(h("div", { class: "dout" }, h("h3", { text: "Dropped this cycle" }), h("div", { class: "chips" }, B.out.map(t => h("button", { type: "button", class: "dn1 b" + (pick && pick.x === t ? " on" : ""), "data-k": "o" + t, "aria-pressed": String(!!(pick && pick.x === t)), onclick: () => { pick = pick && pick.x === t ? null : { x: t, p: -1 }; tap = -1; paint(); } }, mark(inst, t), h("span", { text: arrName(inst, t) }))))));
+    // the count, and the longest run of training days that touches what's left of this cycle
+    let ns = 0, nr = 0, run = 0, top = 0, hit = false; for (let p = 0; p < N; p++) { const sl = B.lock[p] ? resolve(inst, p) : null; if (sl ? sl.s.kind === "rest" : !B.D[p].length) nr++; ns += sl ? +(sl.s.kind !== "rest") : B.D[p].length; }
+    const n1 = Math.max(n0, dnum(inst.start)), n2 = endN(inst); for (let n = dnum(inst.start) - 12; n <= n2 + 12; n++) { if (trains(n)) { run++; if (n >= n1 && n <= n2) hit = true; if (hit && run > top) top = run; } else { run = 0; hit = false; } }
+    const ch = changed(); body.append(h("p", { class: "small", "data-k": "sum", text: ns + " sessions and " + nr + " rest day" + (nr === 1 ? "" : "s") + " in " + inst.iid + "." + (top > 8 ? " That makes " + top + " training days in a row. The program runs 8 at most." : "") }),
+      h("button", { type: "button", class: "btn pri", "data-k": "save", disabled: !ch.length, onclick: () => { const L = ch.map(x => [x, dr[x.iid]]); saved = true; closeSheet(); arrApply(L, "Saved. " + andL(ch.map(x => x.iid)) + (ch.length > 1 ? " run" : " runs") + " your way."); } }, "Save changes"),
+      ch.length ? h("button", { type: "button", class: "lnk", "data-k": "undo", onclick: () => { Object.keys(dr).forEach(k => { delete dr[k]; }); pick = null; tap = -1; paint(); } }, "Undo these changes") : "");
+    if (fk) { const f = $$("[data-k]", body).find(e => e.dataset.k === fk && !e.disabled) || $(".dhint .btn", body) || $("[data-k=save]:not(:disabled)", body); if (f) f.focus({ preventScroll: true }); }
+    const c = tap >= 0 && $(".dch", body); if (c) c.scrollIntoView({ block: "nearest" });
+  }
+  openSheet("Set the days yourself", body, () => { if (!saved && changed().length) { const i = I(); toast("Your changes weren't saved.", "Go back", () => openDays(i, null, dr)); } }); paint(); const x = $("#sheet .shx"); if (x) x.textContent = "Cancel";
+}
+const ownDays = (t, inst, o) => readOnly ? null : h("div", { class: "ownd" }, h("p", { class: "small", text: t }), h("button", { type: "button", class: "btn ghost", onclick: () => { const x = typeof inst === "function" ? inst() : inst; closeSheet(); openDays(x, o); } }, "Set the days yourself"));
+function uncut(slot) {
+  if (readOnly || slot.cut == null) return; const was = clone(S.drop || {}), id = slot.inst.iid, L = cutOf(slot.inst).filter(t => t !== slot.cut); S.drop = Object.assign({}, S.drop); if (L.length) S.drop[id] = L; else delete S.drop[id];
+  LAD.sig = ""; queueSettings(); FX.was = null; render(); toast(nameOf(slot.inst, slot.cut) + " is back on " + dayT(slot.inst, slot.d) + ".", "Undo", () => { S.drop = was; queueSettings(); FX.was = null; render(); });
+}
+
 /* ---------------- roster screen (Setup) ---------------- */
 const RULEO = [["r", "Rest"], ["s", "Short sessions"], ["sl", "Short, rest on the last one"], ["a", "Any length"], ["af", "Any length, rest on the first one"]], ROOMN = ["Rest", "Short", "Any"];
 const nowRoster = () => rosterOn(todayISO()), planned = () => (S.roster || []).find(r => !r.base && r.from > todayISO()) || null, segNow = r => r ? r.seg : SEG10;
@@ -4617,36 +4730,36 @@ document.addEventListener("toggle", e => { const d = e.target; if (d.open && d.c
 })();
 
 /* ---------------- hold and drag a session along the strip (user's call 23 Dec 2026) ---------------- */
-// Hold a day about a third of a second, drag it to another day in the cycle and let go: the two swap, on the same rules as Options, Move a session.
+// Hold a day about a third of a second, drag it to another day in the cycle and let go. A rest day takes it straight away; another session asks: swap them, or do both that day (user's call 25 Dec 2026).
 let toastT = 0;
 function toast(msg, act, fn) {
   const o = $("#toast"); if (o) o.remove(); clearTimeout(toastT);
   const t = h("div", { class: "toast", id: "toast", role: "status" }, h("span", { text: msg }), act ? h("button", { type: "button", onclick: () => { t.remove(); fn(); } }, act) : null), up = () => { t.style.bottom = ($("nav.tabs").offsetHeight + (document.body.classList.contains("timing") ? $("#timer").offsetHeight : 0) + 10) + "px"; };
   document.body.append(t); up(); toastT = setTimeout(() => t.remove(), act ? 9000 : 4500);
 }
-const DRAG = { on: false }, VERSION = "34, 24 December 2026";
+const DRAG = { on: false }, VERSION = "35, 25 December 2026";
 (() => {
   const el = $("#strip"), HOLD = 260; let d = null, tm = 0, mouse = null, skip = 0;
   const short = sl => sl.s.kind === "rest" ? "Rest" : (t => t.length > 34 ? t.slice(0, 33).trim() + "…" : t)(plain(sl.s.title)), when = sl => sl.date ? fmt(sl.date) : "D" + (sl.d + 1);
   const cellsOf = () => $$("#strip .sc"), say = (t, sub, bad) => { let m = $("#dsay"); if (!m) { m = h("div", { id: "dsay", class: "dsay", role: "status" }); $("header.top").append(m); } m.innerHTML = ""; m.append(h("b", { text: t }), h("span", { text: sub || "" })); m.classList.toggle("bad", !!bad); };
   function pick(b, x, y) {
     const sc = cellsOf(), p = sc.indexOf(b), c = stripCycle(); if (p < 0 || !c || readOnly || !isISO(S.a1Start)) return false;
-    const inst = c.inst, sl = resolve(inst, p), f = famOf(sl.s);
+    const inst = c.inst, sl = resolve(inst, p), its = arrOf(inst).D[p], f = famOf(sl.s) || (its.length ? famOf(arrSlot(inst, its[0], p).s) : null);
     if (ui.edit) { toast("Save or cancel your session edit first, then move days."); return false; }
     if (sl.ov != null) { toast("Test week days stay put."); return false; }
     if (!f) { toast("That's a rest day. Hold a session and drop it here instead."); return false; }
     const g = h("div", { class: "sghost", style: "--kc:var(--h-" + f[0] + ");--ki:var(--hi-" + f[0] + ")", "aria-hidden": "true", text: f[1] }); document.body.append(g);
-    d = { inst, p, sl, sc, g, to: -1, x, y }; DRAG.on = true; b.classList.add("from"); document.body.classList.add("dragging"); const g0 = getSelection && getSelection(); if (g0 && g0.removeAllRanges) g0.removeAllRanges(); say(short(sl), "Drag it to another day");
+    d = { inst, p, sl, sc, g, to: -1, x, y, n: its.length, nm: famOf(sl.s) && its.length < 2 ? short(sl) : its.map(x => arrName(inst, x)).join(" + ") }; DRAG.on = true; b.classList.add("from"); document.body.classList.add("dragging"); const g0 = getSelection && getSelection(); if (g0 && g0.removeAllRanges) g0.removeAllRanges(); say(d.nm, "Drag " + (its.length > 1 ? "them" : "it") + " to another day");
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) { /* no vibration */ }
     move(x, y); return true;
   }
   const mkOf = i => $(".mk", d.sc[i]), mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   function hover(i) {
     if (i === d.to) return; if (d.to >= 0) { d.sc[d.to].classList.remove("drop", "nodrop"); mkOf(d.to).style.transform = ""; } d.to = i; d.ok = false;
-    if (i < 0 || i === d.p) { d.to = i === d.p ? -1 : i; say(short(d.sl), i < 0 ? "Let go here to cancel" : "Drag it to another day"); return; }
+    if (i < 0 || i === d.p) { d.to = i === d.p ? -1 : i; say(d.nm, i < 0 ? "Let go here to cancel" : "Drag it to another day"); return; }
     const o = resolve(d.inst, i); if (o.ov != null) { d.sc[i].classList.add("nodrop"); say("Test week days stay put", "Pick another day", true); return; }
-    d.ok = true; d.sc[i].classList.add("drop"); say(short(d.sl) + " to " + when(o), short(o) + " to " + when(d.sl));
-    if (!noMotion()) { const a = d.home[d.p], c = d.home[i]; mkOf(i).style.transform = "translate(" + (a[0] - c[0]) + "px," + (a[1] - c[1]) + "px)"; }
+    const L = arrOf(d.inst).D[i]; d.ok = true; d.sc[i].classList.add("drop"); say(d.nm + " to " + when(o), L.length ? "Let go to swap, or do both that day" : "Rest moves to " + when(d.sl));
+    if (!noMotion() && !L.length) { const a = d.home[d.p], c = d.home[i]; mkOf(i).style.transform = "translate(" + (a[0] - c[0]) + "px," + (a[1] - c[1]) + "px)"; }
     if (navigator.vibrate) try { navigator.vibrate(6); } catch (e) { /* no vibration */ }
   }
   function move(x, y) {
@@ -4657,13 +4770,7 @@ const DRAG = { on: false }, VERSION = "34, 24 December 2026";
   function end(drop) {
     if (!d) return; const q = d; d = null; DRAG.on = false; q.g.remove(); const m = $("#dsay"); if (m) m.remove(); document.body.classList.remove("dragging"); skip = performance.now();
     if (!drop || !q.ok) { render(); return; }
-    const inst = q.inst, before = S.moves && S.moves[inst.iid] ? S.moves[inst.iid].slice() : null, shown = ui.tab === "today" ? currentSlot() : null;
-    swapDays(inst, q.p, q.to); if (shown && shown.inst === inst && (shown.d === q.p || shown.d === q.to)) FX.was = null;
-    render(); [q.p, q.to].forEach(i => FX.replay($(".mk", cellsOf()[i]), "fx", 380));
-    const a = resolve(inst, q.to), b = resolve(inst, q.p);
-    const full = x => x.s.kind === "rest" ? "Rest" : plain(x.s.title); toast(full(a) + " is now " + when(a) + ". " + full(b) + " moved to " + when(b) + ".", "Undo", () => {
-      S.moves = Object.assign({}, S.moves); if (before) S.moves[inst.iid] = before; else delete S.moves[inst.iid]; queueSettings(); FX.was = null; render(); toast("Put back as it was.");
-    });
+    render(); dropOn(q.inst, q.p, q.to, () => setTimeout(() => [q.p, q.to].forEach(i => FX.replay($(".mk", cellsOf()[i]), "fx", 380)), 0));
   }
   // touch: hold, then drag. The strip handles its own touches from the first moment (preventDefault on touchstart), or iPhones
   // start selecting text after half a second and cancel the drag. So a plain tap is passed on by hand.
